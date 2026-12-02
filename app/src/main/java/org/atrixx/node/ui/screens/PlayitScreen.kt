@@ -249,6 +249,14 @@ private fun LinkedSection(graph: AppGraph) {
         }
     }
     check?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    if (log.any { "AgentDisabledOverLimit" in it }) {
+        Text("playit disabled this agent: your account has more agents than the free plan allows (every new link creates " +
+            "a new agent). Delete the old, unused agents on playit.gg, then restart the server.",
+            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://playit.gg/account/agents"))) }) {
+            Text("Manage agents on playit.gg")
+        }
+    }
 
     Text("Tunnels of this agent", style = MaterialTheme.typography.titleMedium)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

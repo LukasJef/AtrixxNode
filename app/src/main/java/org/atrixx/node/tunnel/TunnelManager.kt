@@ -100,7 +100,7 @@ class TunnelManager(
                 } catch (e: PlayitException) {
                     // A brand-new agent has to report its version first (AgentVersionTooOld until then).
                     log("[playit] tunnel not ready: ${PlayitApi.explain(e.reason)}")
-                    if (e.reason in PlayitApi.FATAL) return
+                    if (e.reason in PlayitApi.FATAL || e.reason.startsWith("validation")) return
                     delay(6000)
                 }
             }

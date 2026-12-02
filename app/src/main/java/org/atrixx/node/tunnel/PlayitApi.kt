@@ -51,7 +51,11 @@ class PlayitApi(private val secret: String? = null) {
     }
 
     private fun describe(e: JsonElement): String = when (e) {
-        is JsonObject -> e["type"]?.jsonPrimitive?.contentOrNull ?: e["message"]?.jsonPrimitive?.contentOrNull ?: e.toString()
+        is JsonObject -> {
+            val type = e["type"]?.jsonPrimitive?.contentOrNull
+            val msg = e["message"]?.let { m -> (m as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: m.toString() }
+            listOfNotNull(type, msg).joinToString(": ").ifBlank { e.toString() }
+        }
         else -> e.toString().trim('"')
     }
 
@@ -106,9 +110,10 @@ class PlayitApi(private val secret: String? = null) {
 
     /** Creates a Minecraft Java tunnel pointing at 127.0.0.1:[localPort] on this agent. Returns the tunnel id. */
     suspend fun createMinecraftTunnel(agentId: String, name: String, localPort: Int): String {
+        // Current v1 schema (as used by playit's own Minecraft plugin): "protocol" + "endpoint".
         val body = buildJsonObject {
             put("name", name.take(60))
-            putJsonObject("ports") {
+            putJsonObject("protocol") {
                 put("type", "tunnel-type")
                 put("details", "minecraft-java")
             }
@@ -124,9 +129,11 @@ class PlayitApi(private val secret: String? = null) {
                     }
                 }
             }
+            putJsonObject("endpoint") {
+                put("type", "region")
+                putJsonObject("details") { put("region", "global") }
+            }
             put("enabled", true)
-            put("alloc", JsonNull)
-            put("firewall_id", JsonNull)
         }
         return call("/v1/tunnels/create", body).jsonObject["id"]!!.jsonPrimitive.content
     }
@@ -138,7 +145,7 @@ class PlayitApi(private val secret: String? = null) {
     companion object {
         /** Errors that retrying won't fix. */
         val FATAL = setOf("RequiresVerifiedAccount", "RequiresPlayitPremium", "PublicPortRequiresPlayitPremium",
-            "InvalidAgentId", "AgentNotFound", "InvalidTunnelConfig", "TunnelNameIsNotAscii", "TunnelNameTooLong")
+            "InvalidAgentId", "AgentNotFound", "AgentDisabledOverLimit", "InvalidTunnelConfig", "TunnelNameIsNotAscii", "TunnelNameTooLong")
 
         fun explain(reason: String): String = when (reason) {
             "AgentVersionTooOld" -> "the agent hasn't reported in yet, retrying"
@@ -146,6 +153,7 @@ class PlayitApi(private val secret: String? = null) {
             "RequiresPlayitPremium", "PublicPortRequiresPlayitPremium" -> "this needs playit Premium"
             "AgentNotFound", "InvalidAgentId" -> "playit doesn't know this agent, unlink and link the account again"
             "TooManyRequests" -> "rate limited by playit, retrying"
+            "AgentDisabledOverLimit" -> "your playit account has too many agents. Delete old ones at playit.gg/account/agents"
             else -> reason
         }
 
