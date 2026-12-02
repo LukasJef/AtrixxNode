@@ -123,14 +123,22 @@ def main():
         if ".so" in f and os.path.exists(src) and not os.path.isdir(src):
             shutil.copy2(src, os.path.join(libdir, f), follow_symlinks=True)
 
-    # Use OpenJDK's bundled cacerts if present; otherwise copy the system CA bundle.
+    # Termux links lib/security/cacerts to a file from ca-certificates-java under its own prefix, so the
+    # link is dangling here. Without cacerts Java can't make HTTPS connections (Paper/Forge downloads),
+    # so copy a real cacerts keystore from a JDK on the build machine, and refuse to build without one.
     cacerts = os.path.join(bundle, "jvm", "lib", "security", "cacerts")
-    if not os.path.isfile(cacerts):
-        sys_cacerts = "/etc/ssl/certs/java/cacerts"
-        if os.path.isfile(sys_cacerts):
-            os.makedirs(os.path.dirname(cacerts), exist_ok=True)
-            shutil.copy(sys_cacerts, cacerts)
-            print("Using runner's Java cacerts")
+    if not os.path.isfile(cacerts) or os.path.getsize(cacerts) < 10_000:
+        import glob
+        candidates = [os.path.join(os.environ.get("JAVA_HOME", ""), "lib", "security", "cacerts"),
+                      "/etc/ssl/certs/java/cacerts"] + sorted(glob.glob("/usr/lib/jvm/*/lib/security/cacerts"))
+        src = next((c for c in candidates if os.path.isfile(c) and os.path.getsize(c) > 10_000), None)
+        if src is None:
+            sys.exit("No cacerts keystore found on the build machine (set JAVA_HOME to a JDK)")
+        os.makedirs(os.path.dirname(cacerts), exist_ok=True)
+        if os.path.lexists(cacerts):
+            os.remove(cacerts)
+        shutil.copy(src, cacerts)
+        print(f"cacerts from {src} ({os.path.getsize(cacerts)} bytes)")
 
     out = os.path.join(out_dir, f"java-{major}-android-arm64.tar.xz")
     with tarfile.open(out, "w:xz", preset=9) as t:
