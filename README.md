@@ -1,4 +1,6 @@
-# AtrixxNode
+<p align="center"><img src="branding/logo-512.png" alt="AtrixxNode logo" width="160"></p>
+
+<h1 align="center">AtrixxNode</h1>
 
 **Host a Minecraft Java server on your Android phone.** No ads, no time limits, no account required. Paper, Purpur, Fabric, Forge, and NeoForge are supported, with one-tap mods, plugins, and modpacks. You can reach the server through your own [playit.gg](https://playit.gg) tunnel or your own frp VPS.
 
@@ -6,13 +8,17 @@
 
 ## Features
 
-- **All the big server types:** Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, including the new 26.x versions. You pick the version and AtrixxNode downloads and installs everything, including the correct Java (17 / 21 / 25).
+- **All the big server types:** Vanilla, Snapshots, Paper and Purpur (run every Bukkit/Spigot plugin), Fabric, Quilt, Forge, NeoForge and Arclight (mods + plugins together), including the new 26.x versions. You pick the version and AtrixxNode downloads and installs everything, including the correct Java (17 / 21 / 25).
 - **Mods and plugins in one tap:** search Modrinth and CurseForge, filtered to your loader and Minecraft version. Required dependencies are installed automatically.
-- **Modpacks:** browse Modrinth and CurseForge packs, or import a `.mrpack` or CurseForge `.zip`.
+- **Modpacks:** browse Modrinth and CurseForge packs, or import a `.mrpack` or CurseForge `.zip`. The right loader and version are installed, and client-only mods (shaders, minimaps, HUDs) are moved out automatically.
 - **Your own playit.gg tunnel:** link your account in the app and a public address is created automatically. No port forwarding, and the session never expires. The open-source [playit agent](https://github.com/playit-cloud/playit-agent) runs on the phone.
 - **Your own frp:** point it at your VPS (`frps`) and optionally your own domain.
 - **LAN and port forwarding:** shows your LAN address and SRV/A record hints for your domain.
-- **Management:** live console with commands, player list, `server.properties` editor, RAM and port settings, auto-restart after a crash, enable/disable/remove mods.
+- **Management:** live console with commands, restart button, auto-restart after a crash, enable/disable/remove mods.
+- **Friendly settings:** switches, dropdowns and +/- buttons with plain names instead of raw `server.properties`, a coloured MOTD editor with preview, and a server icon picker.
+- **Players:** see who's online, view inventories, heal, feed, change game mode, op, kick, ban, message; manage the whitelist, operators and bans.
+- **World tools:** one-tap backups (also while running) and restore, reset the Nether or the End (or the whole world with a new seed).
+- **Web console on your network:** turn it on and control everything from your PC's browser at `http://<phone-ip>:8080`, protected by a PIN.
 - **Stays alive:** the server runs as a foreground service with a wake lock and Wi‑Fi lock, and the app helps you turn off battery optimisation.
 
 ## Requirements

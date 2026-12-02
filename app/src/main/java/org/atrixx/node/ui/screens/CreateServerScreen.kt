@@ -152,20 +152,29 @@ private fun LoaderForm(graph: AppGraph, onCreated: (String) -> Unit) {
         OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Text("Type", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Loader.entries.forEach { l -> FilterChip(selected = loader == l, onClick = { loader = l }, label = { Text(l.display) }) }
+            Loader.entries.forEach { l -> FilterChip(selected = loader == l, onClick = { loader = l }, label = { Text(l.short) }) }
         }
         Text(when (loader) {
             Loader.VANILLA -> "Official Mojang server, no mods or plugins."
-            Loader.PAPER -> "Fast server with Bukkit/Spigot/Paper plugins. Best for most people."
-            Loader.PURPUR -> "Paper fork with extra gameplay options. Uses plugins."
+            Loader.SNAPSHOT -> "Newest Mojang test versions. Worlds may break, back them up!"
+            Loader.PAPER -> "Fast server for Bukkit/Spigot/Paper plugins. Runs every Spigot plugin. Best for most people."
+            Loader.PURPUR -> "Paper fork with extra gameplay options. Runs Bukkit/Spigot/Paper plugins."
             Loader.FABRIC -> "Lightweight mod loader. Great with performance mods (Lithium, FerriteCore)."
+            Loader.QUILT -> "Fabric-compatible mod loader. Runs most Fabric mods too."
             Loader.FORGE -> "Classic mod loader for big modpacks."
             Loader.NEOFORGE -> "Modern Forge successor for 1.20.2+ modpacks."
+            Loader.ARCLIGHT -> "Forge / NeoForge / Fabric mods AND Bukkit plugins together. Pick the flavour below. Heavier than Paper."
         }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         Dropdown("Minecraft version", versions, mc) { mc = it }
-        if (loaderVersions.isNotEmpty()) Dropdown("${loader.display} version", loaderVersions, lv) { lv = it }
+        if (loaderVersions.isNotEmpty()) {
+            val provider = Providers.of(loader)
+            Dropdown(if (loader == Loader.ARCLIGHT) "Arclight build" else "${loader.short} version",
+                loaderVersions.map(provider::label), lv?.let(provider::label)) { picked ->
+                lv = loaderVersions.firstOrNull { provider.label(it) == picked }
+            }
+        }
         RamSlider(ram, maxRam) { ram = it }
         EulaRow(eula) { eula = it }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

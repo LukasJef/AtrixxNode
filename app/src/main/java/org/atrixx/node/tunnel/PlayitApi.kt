@@ -136,6 +136,19 @@ class PlayitApi(private val secret: String? = null) {
     }
 
     companion object {
+        /** Errors that retrying won't fix. */
+        val FATAL = setOf("RequiresVerifiedAccount", "RequiresPlayitPremium", "PublicPortRequiresPlayitPremium",
+            "InvalidAgentId", "AgentNotFound", "InvalidTunnelConfig", "TunnelNameIsNotAscii", "TunnelNameTooLong")
+
+        fun explain(reason: String): String = when (reason) {
+            "AgentVersionTooOld" -> "the agent hasn't reported in yet, retrying"
+            "RequiresVerifiedAccount" -> "verify your e-mail on playit.gg first (or use a full account instead of a guest one)"
+            "RequiresPlayitPremium", "PublicPortRequiresPlayitPremium" -> "this needs playit Premium"
+            "AgentNotFound", "InvalidAgentId" -> "playit doesn't know this agent, unlink and link the account again"
+            "TooManyRequests" -> "rate limited by playit, retrying"
+            else -> reason
+        }
+
         /** Same format as `playit claim generate`: 5 random bytes, hex. */
         fun newClaimCode(): String {
             val b = ByteArray(5).also { SecureRandom().nextBytes(it) }

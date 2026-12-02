@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.atrixx.node.AppGraph
 import org.atrixx.node.server.ContentKind
+import org.atrixx.node.server.Loader
 import org.atrixx.node.server.ServerProperties
 import org.atrixx.node.server.ServerState
 import org.atrixx.node.ui.BackTopBar
@@ -73,15 +75,19 @@ fun ServerScreen(graph: AppGraph, id: String, onBack: () -> Unit, onPlayit: () -
     val progress by inst.progress.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
     val tabs = buildList {
-        add("Console")
-        if (profile.loader.content != ContentKind.NONE) add(if (profile.loader.content == ContentKind.PLUGINS) "Plugins" else "Mods")
-        add("Network"); add("Settings")
+        add("Console"); add("Players")
+        if (profile.loader.content == ContentKind.MODS) add("Mods")
+        if (profile.takesPlugins) add("Plugins")
+        add("World"); add("Network"); add("Settings")
     }
 
     Scaffold(topBar = {
         BackTopBar(profile.name, onBack) {
             StatusPill(state)
             val active = state == ServerState.RUNNING || state == ServerState.STARTING
+            if (state == ServerState.RUNNING) IconButton(onClick = { graph.servers.restart(id) }) {
+                Icon(Icons.Default.RestartAlt, "Restart")
+            }
             IconButton(
                 enabled = state != ServerState.INSTALLING && state != ServerState.STOPPING,
                 onClick = { if (active) graph.servers.stop(id) else graph.servers.start(id) },
@@ -99,9 +105,12 @@ fun ServerScreen(graph: AppGraph, id: String, onBack: () -> Unit, onPlayit: () -
             }
             when (tabs.getOrNull(tab)) {
                 "Console" -> ConsoleTab(graph, id)
-                "Mods", "Plugins" -> ContentTab(graph, profile)
+                "Players" -> PlayersTab(graph, profile)
+                "Mods" -> ContentTab(graph, profile.copy(loader = profile.modLoader))
+                "Plugins" -> ContentTab(graph, if (profile.loader == Loader.ARCLIGHT) profile.copy(loader = Loader.PAPER) else profile)
+                "World" -> WorldTab(graph, profile)
                 "Network" -> NetworkTab(graph, profile, onPlayit)
-                "Settings" -> SettingsTab(graph, profile, onDeleted = onBack)
+                "Settings" -> ServerSettingsTab(graph, profile, onDeleted = onBack)
             }
         }
     }
@@ -145,58 +154,3 @@ private fun ConsoleTab(graph: AppGraph, id: String) {
     }
 }
 
-@Composable
-private fun SettingsTab(graph: AppGraph, profile: org.atrixx.node.server.ServerProfile, onDeleted: () -> Unit) {
-    val ctx = LocalContext.current
-    val dir = remember(profile.id) { graph.repo.dir(profile.id) }
-    val props = remember(profile.id) { ServerProperties.of(dir) }
-    val maxRam = remember { maxRamMb(ctx) }
-    var ram by remember(profile.id) { mutableIntStateOf(profile.ramMb) }
-    var port by remember(profile.id) { mutableStateOf(profile.port.toString()) }
-    var jvm by remember(profile.id) { mutableStateOf(profile.extraJvmArgs) }
-    var autoRestart by remember(profile.id) { mutableStateOf(profile.autoRestart) }
-    val edits = remember(profile.id) { mutableStateListOf(*props.entries().toTypedArray()) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(false) }
-
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("${profile.loader.display} ${profile.mcVersion}" + (profile.loaderVersion?.let { " ($it)" } ?: "") + " · Java ${profile.javaMajor}",
-            style = MaterialTheme.typography.bodyMedium)
-        Text("RAM: $ram MB", style = MaterialTheme.typography.labelLarge)
-        androidx.compose.material3.Slider(ram.toFloat(), { ram = ((it / 256).toInt() * 256).coerceAtLeast(512) }, valueRange = 512f..maxRam.toFloat())
-        OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Text("Port") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(jvm, { jvm = it }, label = { Text("Extra JVM arguments") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Restart automatically after a crash", Modifier.weight(1f)); Switch(autoRestart, { autoRestart = it })
-        }
-
-        Text("server.properties", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        if (edits.isEmpty()) Text("Start the server once to generate server.properties.", style = MaterialTheme.typography.bodySmall)
-        edits.forEachIndexed { i, (k, v) ->
-            if (k == "server-port") return@forEachIndexed
-            OutlinedTextField(v, { edits[i] = k to it }, label = { Text(k) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        }
-
-        Button(modifier = Modifier.fillMaxWidth(), onClick = {
-            graph.repo.update(profile.id) {
-                it.copy(ramMb = ram, port = port.toIntOrNull()?.coerceIn(1024, 65535) ?: it.port, extraJvmArgs = jvm.trim(), autoRestart = autoRestart)
-            }
-            edits.forEach { (k, v) -> props[k] = v }
-            props.save()
-            saved = true
-        }) { Text(if (saved) "Saved – restart server to apply" else "Save") }
-
-        Spacer(Modifier.padding(8.dp))
-        OutlinedButton(onClick = { graph.servers.install(profile.id) }, modifier = Modifier.fillMaxWidth()) { Text("Reinstall / repair server files") }
-        Button(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete server") }
-    }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete ${profile.name}?") },
-        text = { Text("The world, mods and all files of this server will be permanently deleted. This cannot be undone.") },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; graph.servers.delete(profile.id); onDeleted() }) { Text("Delete") } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
-    )
-}

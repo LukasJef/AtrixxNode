@@ -10,6 +10,7 @@ import org.atrixx.node.runtime.RuntimeManager
 import org.atrixx.node.server.ServerManager
 import org.atrixx.node.server.ServerRepository
 import org.atrixx.node.tunnel.TunnelManager
+import org.atrixx.node.web.WebConsole
 
 /** Manual dependency graph – small enough that a DI framework would only add weight. */
 class AppGraph(app: Application) {
@@ -20,6 +21,7 @@ class AppGraph(app: Application) {
     val repo = ServerRepository(paths)
     val tunnels = TunnelManager(paths, settings, runtimes, scope)
     val servers = ServerManager(app, paths, repo, runtimes, tunnels, scope)
+    val web = WebConsole(app, settings, servers, tunnels)
 }
 
 class AtrixxApp : Application() {
@@ -29,5 +31,6 @@ class AtrixxApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        graph.web.apply()
     }
 }

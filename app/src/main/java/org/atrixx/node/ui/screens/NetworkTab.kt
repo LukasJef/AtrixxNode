@@ -79,6 +79,8 @@ fun NetworkTab(graph: AppGraph, profile: ServerProfile, onPlayit: () -> Unit) {
         Text("Same Wi-Fi: " + (lan.joinToString { "$it:${profile.port}" }.ifBlank { "not connected" }),
             style = MaterialTheme.typography.bodySmall)
 
+        WebConsoleCard(graph)
+
         Text("How players reach this server", style = MaterialTheme.typography.titleMedium)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             TunnelMode.entries.forEachIndexed { i, m ->

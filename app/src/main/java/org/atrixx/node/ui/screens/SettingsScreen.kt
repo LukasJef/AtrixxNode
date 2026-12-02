@@ -41,7 +41,9 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit) {
     Scaffold(topBar = { BackTopBar("Settings", onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Java runtimes", style = MaterialTheme.typography.titleMedium)
+            WebConsoleCard(graph)
+
+            Text("Java runtimes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
             if (installed.isEmpty()) Text("None downloaded yet. The right Java is downloaded automatically when you install a server.",
                 style = MaterialTheme.typography.bodySmall)
             installed.forEach { major ->

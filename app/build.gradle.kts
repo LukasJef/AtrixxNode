@@ -35,8 +35,8 @@ android {
         // AtrixxNode is distributed via GitHub, not Google Play, so the Play target-SDK rule does not apply.
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 28
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
 
         buildConfigField("String", "CURSEFORGE_API_KEY", "\"$curseForgeKey\"")
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
@@ -109,6 +109,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.commons.compress)
     implementation(libs.xz)
+    implementation(libs.nanohttpd)
 
     testImplementation(libs.junit)
 }

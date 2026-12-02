@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.atrixx.node.AppGraph
 import org.atrixx.node.server.ServerProfile
@@ -68,7 +69,14 @@ fun HomeScreen(graph: AppGraph, onOpen: (String) -> Unit, onCreate: () -> Unit, 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("AtrixxNode", fontWeight = FontWeight.Bold) },
+                title = {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.atrixx.node.R.drawable.logo), null,
+                            Modifier.size(34.dp))
+                        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+                        Text("AtrixxNode", fontWeight = FontWeight.Bold)
+                    }
+                },
                 actions = {
                     IconButton(onClick = onPlayit) { Icon(Icons.Default.Hub, "Tunnels") }
                     IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "Settings") }

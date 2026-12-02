@@ -42,7 +42,7 @@ object ModpackImporter {
                     d("neoforge") != null -> Loader.NEOFORGE to d("neoforge")
                     d("forge") != null -> Loader.FORGE to d("forge")
                     d("fabric-loader") != null -> Loader.FABRIC to d("fabric-loader")
-                    d("quilt-loader") != null -> throw IOException("Quilt packs are not supported yet")
+                    d("quilt-loader") != null -> Loader.QUILT to d("quilt-loader")
                     else -> Loader.VANILLA to null
                 }
                 ModpackPlan(idx["name"]?.jsonPrimitive?.contentOrNull ?: archive.nameWithoutExtension,
@@ -58,6 +58,7 @@ object ModpackImporter {
                     primary.startsWith("neoforge-") -> Loader.NEOFORGE to primary.removePrefix("neoforge-")
                     primary.startsWith("forge-") -> Loader.FORGE to primary.removePrefix("forge-")
                     primary.startsWith("fabric-") -> Loader.FABRIC to primary.removePrefix("fabric-")
+                    primary.startsWith("quilt-") -> Loader.QUILT to primary.removePrefix("quilt-")
                     primary.isBlank() -> Loader.VANILLA to null
                     else -> throw IOException("Unsupported loader in pack: $primary")
                 }
@@ -91,6 +92,7 @@ object ModpackImporter {
                 }
                 copyOverrides(File(plan.extractedDir, "overrides"), root)
                 copyOverrides(File(plan.extractedDir, "server-overrides"), root)
+                removeClientOnly(File(root, "mods"), log)
             }
             ModpackPlan.Format.CURSEFORGE -> {
                 val m = Http.json.parseToJsonElement(File(plan.extractedDir, "manifest.json").readText()).jsonObject
@@ -109,11 +111,29 @@ object ModpackImporter {
                 }
                 val overrides = m["overrides"]?.jsonPrimitive?.contentOrNull ?: "overrides"
                 copyOverrides(File(plan.extractedDir, overrides), root)
-                log("Note: CurseForge packs don't mark client-only mods. If the server crashes on start, remove client-only mods (shaders, minimaps, HUD mods) from mods/.")
+                removeClientOnly(mods, log)
                 if (blocked.isNotEmpty()) log("These files must be downloaded manually (author disabled 3rd-party downloads): ${blocked.joinToString()}")
             }
         }
         plan.extractedDir.deleteRecursively()
+    }
+
+    /**
+     * CurseForge packs (and overrides of any pack) don't say which mods are client-only, and those crash a
+     * server on start. Look every jar up on Modrinth and move the client-only ones to mods-disabled/.
+     */
+    private suspend fun removeClientOnly(mods: File, log: (String) -> Unit) {
+        val jars = mods.listFiles { f -> f.isFile && f.name.endsWith(".jar") }?.toList().orEmpty()
+        if (jars.isEmpty()) return
+        log("Checking ${jars.size} mods for client-only ones…")
+        val byHash = jars.associateBy { Http.hashFile(it, "SHA-1") }
+        val clientOnly = runCatching { Modrinth.clientOnly(byHash.keys) }
+            .onFailure { log("Couldn't check for client-only mods (${it.message}). If the server crashes, remove shader/minimap/HUD mods.") }
+            .getOrDefault(emptySet())
+        if (clientOnly.isEmpty()) return
+        val disabled = File(mods.parentFile, "mods-disabled").apply { mkdirs() }
+        clientOnly.mapNotNull { byHash[it] }.forEach { it.renameTo(File(disabled, it.name)) }
+        log("Moved ${clientOnly.size} client-only mods to mods-disabled/: ${clientOnly.mapNotNull { byHash[it]?.name }.joinToString()}")
     }
 
     private fun copyOverrides(src: File, dest: File) {

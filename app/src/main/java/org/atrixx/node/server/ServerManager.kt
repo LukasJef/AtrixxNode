@@ -47,14 +47,6 @@ class ServerManager(
         if (active) ServerService.ensureRunning(context) else ServerService.refresh(context)
         val profile = repo.get(id) ?: return
         when (s) {
-            ServerState.RUNNING -> if (profile.tunnel == TunnelMode.PLAYIT) scope.launch {
-                // playit assigns the address asynchronously; poll briefly.
-                repeat(10) {
-                    tunnels.refreshPlayitAddress(repo.get(id) ?: return@launch)
-                    if (tunnels.addresses.value[id] != null) return@launch
-                    delay(3000)
-                }
-            }
             ServerState.STOPPED, ServerState.CRASHED -> {
                 tunnels.stop(profile)
                 if (s == ServerState.CRASHED && profile.autoRestart) scope.launch {
@@ -130,12 +122,19 @@ class ServerManager(
             ServerProperties.of(dir).apply { this["server-port"] = profile.port.toString(); save() }
             inst.setState(ServerState.STARTING)
             val rt = runtimeFor(profile, inst)
-            if (profile.tunnel == TunnelMode.PLAYIT) {
-                val tid = tunnels.ensurePlayitTunnel(profile, inst::log)
-                if (tid != profile.playitTunnelId) profile = repo.update(id) { it.copy(playitTunnelId = tid) }!!
-            }
             inst.start(profile, rt, dir, paths.tmp)
-            if (inst.isAlive) tunnels.start(profile, inst::log)
+            if (!inst.isAlive) return@launch
+            // Tunnels are best effort: if they fail the server still runs on LAN.
+            try {
+                tunnels.start(profile, inst::log)
+                if (profile.tunnel == TunnelMode.PLAYIT) scope.launch {
+                    tunnels.setupPlayitTunnel(profile, inst::log) { tid ->
+                        if (tid != repo.get(id)?.playitTunnelId) repo.update(id) { it.copy(playitTunnelId = tid) }
+                    }
+                }
+            } catch (e: Exception) {
+                inst.log("[AtrixxNode] Tunnel not started: ${e.message}")
+            }
         } catch (e: Exception) {
             inst.log("[AtrixxNode] Start failed: ${e.message}")
             if (inst.isAlive) inst.stop()
@@ -144,6 +143,29 @@ class ServerManager(
     }
 
     fun stop(id: String) = scope.launch { instance(id).stop() }
+
+    fun restart(id: String) = scope.launch {
+        val inst = instance(id)
+        inst.log("[AtrixxNode] Restarting…")
+        if (inst.isAlive) inst.stop()
+        start(id).join()
+    }
+
+    fun world(id: String) = WorldManager(repo.dir(id), paths.backups)
+
+    /** Backup that also works while the server runs: flush the world to disk first. */
+    suspend fun backup(id: String): File {
+        val inst = instance(id)
+        if (inst.isAlive) {
+            inst.sendCommand("save-off", echo = false)
+            inst.query("save-all flush", 30_000) { it.contains("Saved the game") || it.contains("saved", true) }
+        }
+        return try {
+            kotlinx.coroutines.withContext(Dispatchers.IO) { world(id).backup() }
+        } finally {
+            if (inst.isAlive) inst.sendCommand("save-on", echo = false)
+        }
+    }
 
     fun stopAll() = scope.launch { _runningIds.value.forEach { instance(it).stop() } }
 

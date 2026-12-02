@@ -1,6 +1,9 @@
 package org.atrixx.node.tunnel
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,35 +38,93 @@ class TunnelManager(
 
     fun api(): PlayitApi = PlayitApi(settings.playitSecret.value ?: throw IOException("playit account is not linked"))
 
-    /** Makes sure a playit tunnel exists for [profile]; returns the updated tunnel id. */
-    suspend fun ensurePlayitTunnel(profile: ServerProfile, log: (String) -> Unit): String {
-        val api = api()
-        val agentId = settings.playitAgentId ?: api.agentId().also { settings.playitAgentId = it }
-        val existing = runCatching { api.tunnels() }.getOrDefault(emptyList())
-        val mine = existing.firstOrNull { it.id == profile.playitTunnelId }
-            ?: existing.firstOrNull { it.localPort == profile.port && it.tunnelType == "minecraft-java" }
-        if (mine != null) {
-            if (mine.address.isNotBlank()) setAddress(profile.id, mine.address)
-            return mine.id
-        }
-        log("[playit] creating Minecraft tunnel for port ${profile.port}")
-        return api.createMinecraftTunnel(agentId, "AtrixxNode · ${profile.name}", profile.port)
+    /**
+     * Starts the shared playit agent. [holder] is a server id (or "setup" right after linking); the agent
+     * keeps running while at least one holder needs it.
+     */
+    suspend fun startPlayitAgent(holder: String, log: (String) -> Unit) {
+        val secret = settings.playitSecret.value ?: throw IOException("Link your playit account first (playit.gg screen)")
+        val bin = runtimes.ensurePlayit(log)
+        synchronized(playitUsers) { playitUsers += holder }
+        playitAgent.start(listOf(bin.path, "--secret", secret.trim(), "--socket-path", File(paths.tunnels, "playit.sock").path))
     }
 
-    suspend fun refreshPlayitAddress(profile: ServerProfile) {
-        val t = runCatching { api().tunnels() }.getOrNull()?.firstOrNull { it.id == profile.playitTunnelId } ?: return
-        if (t.address.isNotBlank()) setAddress(profile.id, t.address)
+    fun releasePlayitAgent(holder: String) {
+        val empty = synchronized(playitUsers) { playitUsers -= holder; playitUsers.isEmpty() }
+        if (empty) playitAgent.stop()
+    }
+
+    private var setupHold: Job? = null
+
+    /** Runs the agent for a few minutes after linking so playit.gg sees it come online and finishes setup. */
+    fun startAgentAfterLink(log: (String) -> Unit) {
+        setupHold?.cancel()
+        setupHold = scope.launch {
+            runCatching { startPlayitAgent(SETUP, log) }.onFailure { log("[playit] ${it.message}") }
+            delay(5 * 60_000)
+            releasePlayitAgent(SETUP)
+        }
+    }
+
+    /**
+     * After the agent was started: waits until playit knows it, makes sure a Minecraft tunnel points at
+     * the server's port and publishes its address. Never throws: a tunnel problem must not stop the server.
+     */
+    suspend fun setupPlayitTunnel(profile: ServerProfile, log: (String) -> Unit, saveTunnelId: (String) -> Unit) {
+        try {
+            val api = api()
+            var agentId: String? = null
+            for (attempt in 1..20) {
+                agentId = runCatching { api.agentId() }.onFailure {
+                    if (attempt == 1 || attempt % 5 == 0) log("[playit] waiting for the agent to connect (${it.message})")
+                }.getOrNull()
+                if (agentId != null) break
+                delay(3000)
+            }
+            if (agentId == null) {
+                log("[playit] The agent key was rejected by playit.gg. Unlink and link your account again on the playit.gg screen.")
+                return
+            }
+            settings.playitAgentId = agentId
+            var tunnelId: String? = null
+            for (attempt in 1..10) {
+                try {
+                    val existing = api.tunnels()
+                    val mine = existing.firstOrNull { it.id == profile.playitTunnelId }
+                        ?: existing.firstOrNull { it.localPort == profile.port && it.tunnelType == "minecraft-java" }
+                    tunnelId = mine?.id ?: run {
+                        log("[playit] creating Minecraft tunnel for port ${profile.port}")
+                        api.createMinecraftTunnel(agentId, "AtrixxNode ${profile.name}".filter { it.code in 32..126 }, profile.port)
+                    }
+                    break
+                } catch (e: PlayitException) {
+                    // A brand-new agent has to report its version first (AgentVersionTooOld until then).
+                    log("[playit] tunnel not ready: ${PlayitApi.explain(e.reason)}")
+                    if (e.reason in PlayitApi.FATAL) return
+                    delay(6000)
+                }
+            }
+            val id = tunnelId ?: return
+            saveTunnelId(id)
+            repeat(40) {
+                val t = runCatching { api.tunnels() }.getOrNull()?.firstOrNull { it.id == id }
+                if (t != null && t.address.isNotBlank()) {
+                    setAddress(profile.id, t.address)
+                    log("[playit] public address: ${t.address}")
+                    return
+                }
+                delay(3000)
+            }
+            log("[playit] the tunnel exists but has no address yet, check the playit.gg screen")
+        } catch (e: Exception) {
+            log("[playit] ${e.message}")
+        }
     }
 
     suspend fun start(profile: ServerProfile, log: (String) -> Unit) {
         when (profile.tunnel) {
             TunnelMode.NONE -> Unit
-            TunnelMode.PLAYIT -> {
-                val secret = settings.playitSecret.value ?: throw IOException("Link your playit account first (Tunnels tab)")
-                val bin = runtimes.ensurePlayit(log)
-                playitUsers += profile.id
-                playitAgent.start(listOf(bin.path, "--secret", secret, "--socket-path", File(paths.tunnels, "playit.sock").path))
-            }
+            TunnelMode.PLAYIT -> startPlayitAgent(profile.id, log)
             TunnelMode.FRP -> {
                 val f = profile.frp
                 if (f.serverAddr.isBlank()) throw IOException("Set your frp server address first")
@@ -79,12 +140,13 @@ class TunnelManager(
 
     fun stop(profile: ServerProfile) {
         frpProcs[profile.id]?.stop()
-        playitUsers -= profile.id
-        if (playitUsers.isEmpty()) playitAgent.stop()
+        releasePlayitAgent(profile.id)
         _addresses.update { it - profile.id }
     }
 
     private fun setAddress(id: String, addr: String) = _addresses.update { it + (id to addr) }
+
+    companion object { private const val SETUP = "setup" }
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 

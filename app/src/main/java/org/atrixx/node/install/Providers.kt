@@ -28,6 +28,8 @@ interface LoaderProvider {
     /** Loader builds for [mc], newest/recommended first. Empty = loader has no separate version. */
     suspend fun loaderVersions(mc: String): List<String> = emptyList()
     suspend fun install(ctx: InstallContext, mc: String, loaderVersion: String?): LaunchSpec
+    /** Human-readable form of a loader version for pickers. */
+    fun label(loaderVersion: String): String = loaderVersion
 }
 
 object Mojang {
@@ -42,6 +44,13 @@ object Mojang {
         .map { it.jsonObject }
         .filter { it["type"]?.jsonPrimitive?.content == "release" }
         .map { it["id"]!!.jsonPrimitive.content }
+
+    /** Snapshots, pre-releases and release candidates, newest first. */
+    suspend fun snapshots(): List<String> = manifest()["versions"]!!.jsonArray
+        .map { it.jsonObject }
+        .filter { it["type"]?.jsonPrimitive?.content == "snapshot" }
+        .map { it["id"]!!.jsonPrimitive.content }
+        .take(60)
 
     suspend fun versionJson(mc: String): JsonObject = versionCache[mc] ?: run {
         val entry = manifest()["versions"]!!.jsonArray.map { it.jsonObject }
@@ -69,6 +78,12 @@ object VanillaProvider : LoaderProvider {
         )
         return LaunchSpec(jar = "server.jar")
     }
+}
+
+object SnapshotProvider : LoaderProvider {
+    override val loader = Loader.SNAPSHOT
+    override suspend fun gameVersions() = Mojang.snapshots()
+    override suspend fun install(ctx: InstallContext, mc: String, loaderVersion: String?) = VanillaProvider.install(ctx, mc, null)
 }
 
 object PaperProvider : LoaderProvider {
@@ -129,6 +144,86 @@ object FabricProvider : LoaderProvider {
         // The launcher fetches the vanilla jar itself on first start; pre-fetch it so the first boot works offline-ish.
         runCatching { VanillaProvider.install(ctx, mc, null) }
         return LaunchSpec(jar = "fabric-server-launch.jar")
+    }
+}
+
+object QuiltProvider : LoaderProvider {
+    private const val META = "https://meta.quiltmc.org/v3/versions"
+    private const val INSTALLER = "https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer"
+    override val loader = Loader.QUILT
+    override suspend fun gameVersions(): List<String> =
+        Http.getJson("$META/game").jsonArray.map { it.jsonObject }
+            .filter { it["stable"]?.jsonPrimitive?.content == "true" }
+            .map { it["version"]!!.jsonPrimitive.content }
+
+    override suspend fun loaderVersions(mc: String): List<String> {
+        val all = Http.getJson("$META/loader/$mc").jsonArray
+            .map { it.jsonObject["loader"]!!.jsonObject["version"]!!.jsonPrimitive.content }
+        return all.filter { !it.contains("beta") }.sortedVersionsDesc() + all.filter { it.contains("beta") }.sortedVersionsDesc()
+    }
+
+    override suspend fun install(ctx: InstallContext, mc: String, loaderVersion: String?): LaunchSpec {
+        val lv = loaderVersion ?: loaderVersions(mc).firstOrNull() ?: throw IOException("No Quilt loader for $mc")
+        val iv = Regex("<release>([^<]+)</release>").find(Http.getText("$INSTALLER/maven-metadata.xml"))?.groupValues?.get(1)
+            ?: throw IOException("Can't find the Quilt installer")
+        val installer = File(ctx.dir, "quilt-installer.jar")
+        ctx.log("Downloading Quilt installer $iv")
+        Http.download("$INSTALLER/$iv/quilt-installer-$iv.jar", installer, progress = ctx.progress)
+        ctx.log("Installing Quilt loader $lv for $mc…")
+        val code = ctx.runJava(listOf("-jar", installer.name, "install", "server", mc, lv, "--download-server", "--install-dir=."))
+        installer.delete()
+        if (code != 0) throw IOException("Quilt installer exited with code $code")
+        if (!File(ctx.dir, "quilt-server-launch.jar").exists()) throw IOException("Quilt installer finished but quilt-server-launch.jar is missing")
+        return LaunchSpec(jar = "quilt-server-launch.jar")
+    }
+}
+
+/**
+ * Arclight (github.com/IzzelAliz/Arclight): Forge/NeoForge/Fabric + Bukkit plugins in one server.
+ * Loader versions are encoded as "flavour|release tag|asset name".
+ */
+object ArclightProvider : LoaderProvider {
+    private const val API = "https://api.github.com/repos/IzzelAliz/Arclight/releases?per_page=60"
+    private val assetRegex = Regex("""^arclight-(forge|neoforge|fabric)-(\d+(?:\.\d+)+)-(.+)\.jar$""")
+    override val loader = Loader.ARCLIGHT
+
+    private data class Build(val flavour: String, val mc: String, val tag: String, val asset: String, val url: String)
+    private var cache: List<Build>? = null
+
+    private suspend fun builds(): List<Build> = cache ?: Http.getJson(API).jsonArray.map { it.jsonObject }.flatMap { r ->
+        val tag = r["tag_name"]!!.jsonPrimitive.content
+        r["assets"]!!.jsonArray.map { it.jsonObject }.mapNotNull { a ->
+            val name = a["name"]!!.jsonPrimitive.content
+            assetRegex.find(name)?.let { m ->
+                Build(m.groupValues[1], m.groupValues[2], tag, name, a["browser_download_url"]!!.jsonPrimitive.content)
+            }
+        }
+    }.also { cache = it }
+
+    override suspend fun gameVersions(): List<String> = builds().map { it.mc }.distinct().sortedVersionsDesc()
+
+    override suspend fun loaderVersions(mc: String): List<String> {
+        // NeoForge first (most maintained), stable releases before snapshots, newest first (API order).
+        val order = listOf("neoforge", "forge", "fabric")
+        return builds().filter { it.mc == mc }
+            .sortedWith(compareBy({ it.tag.contains("SNAPSHOT") }, { order.indexOf(it.flavour) }))
+            .map { "${it.flavour}|${it.tag}|${it.asset}" }
+    }
+
+    override fun label(loaderVersion: String): String {
+        val (flavour, tag) = loaderVersion.split('|').let { it[0] to it.getOrElse(1) { "" } }
+        val pretty = mapOf("neoforge" to "NeoForge", "forge" to "Forge", "fabric" to "Fabric")[flavour] ?: flavour
+        return "$pretty · $tag"
+    }
+
+    override suspend fun install(ctx: InstallContext, mc: String, loaderVersion: String?): LaunchSpec {
+        val lv = loaderVersion ?: loaderVersions(mc).firstOrNull() ?: throw IOException("No Arclight build for $mc")
+        val asset = lv.split('|').getOrNull(2)
+        val build = builds().firstOrNull { it.asset == asset } ?: throw IOException("Arclight build $lv is no longer published")
+        ctx.log("Downloading ${build.asset}")
+        Http.download(build.url, File(ctx.dir, "arclight.jar"), progress = ctx.progress)
+        ctx.log("Arclight downloads its ${label(lv).substringBefore(" ·")} libraries on the first start; that takes a few minutes.")
+        return LaunchSpec(jar = "arclight.jar")
     }
 }
 
@@ -232,6 +327,9 @@ object NeoForgeProvider : ForgeLikeProvider() {
 object Providers {
     fun of(loader: Loader): LoaderProvider = when (loader) {
         Loader.VANILLA -> VanillaProvider
+        Loader.SNAPSHOT -> SnapshotProvider
+        Loader.QUILT -> QuiltProvider
+        Loader.ARCLIGHT -> ArclightProvider
         Loader.PAPER -> PaperProvider
         Loader.PURPUR -> PurpurProvider
         Loader.FABRIC -> FabricProvider

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtrixxNode Console</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#262d38; --text:#e6edf3; --dim:#8b949e; --acc:#3ddc84; --warn:#ffc857; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header b { font-size:16px; } header .sp { flex:1; }
+  button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--dim); } button.go { background:#1f6f43; } button.no { background:#6e2a2a; }
+  button:disabled { opacity:.4; cursor:default; }
+  input, textarea, select { background:#0b0e13; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; }
+  main { display:grid; grid-template-columns: 240px 1fr 280px; height: calc(100vh - 53px); }
+  aside, section { overflow:auto; border-right:1px solid var(--line); }
+  .srv { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .srv.sel { background:#1c2330; } .srv small { color:var(--dim); display:block; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--dim); }
+  .RUNNING { background:var(--acc); } .STARTING, .INSTALLING { background:var(--warn); } .CRASHED { background:var(--err); }
+  #mid { display:flex; flex-direction:column; }
+  #bar { display:flex; gap:8px; padding:10px; border-bottom:1px solid var(--line); align-items:center; flex-wrap:wrap; }
+  #bar .sp { flex:1; }
+  #log { flex:1; overflow:auto; margin:0; padding:10px; font:12px/1.35 ui-monospace, Consolas, monospace; background:#090c10; white-space:pre-wrap; word-break:break-all; }
+  #cmdrow { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); } #cmd { flex:1; }
+  .tabs { display:flex; border-bottom:1px solid var(--line); } .tabs div { flex:1; text-align:center; padding:9px; cursor:pointer; color:var(--dim); }
+  .tabs div.on { color:var(--text); border-bottom:2px solid var(--acc); }
+  .pane { padding:12px; } .pl { padding:8px 0; border-bottom:1px solid var(--line); }
+  .pl .acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .pl .acts button { padding:3px 7px; font-size:12px; }
+  .prop { margin-bottom:8px; } .prop label { display:block; color:var(--dim); font-size:12px; } .prop input { width:100%; }
+  #login { max-width:320px; margin:12vh auto; background:var(--panel); padding:24px; border-radius:10px; border:1px solid var(--line); }
+  #login input { width:100%; font-size:22px; letter-spacing:6px; text-align:center; margin:12px 0; }
+  .muted { color:var(--dim); } .err { color:var(--err); }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; max-width:560px; width:95vw; }
+  .grid { display:grid; grid-template-columns:repeat(9,1fr); gap:3px; } .slot { aspect-ratio:1; background:#232a34; border:1px solid #333c49; border-radius:3px; font-size:9px; padding:2px; overflow:hidden; position:relative; }
+  .slot b { position:absolute; right:3px; bottom:1px; color:#ffe066; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height:auto; } aside, section { border-right:0; } #log { height:50vh; } }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img src="/logo.png" alt="" width="72" height="72" style="display:block;margin:0 auto 8px"><h2 style="margin-top:0;text-align:center">AtrixxNode</h2>
+  <div class="muted">Enter the PIN shown in the app (Settings → Web console).</div>
+  <input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" autofocus>
+  <button class="go" style="width:100%" onclick="login()">Sign in</button>
+  <div id="lerr" class="err"></div>
+</div>
+<div id="app" hidden>
+  <header><img src="/logo.png" alt="" width="28" height="28"><b>AtrixxNode</b><span class="muted" id="who"></span><span class="sp"></span><button onclick="logout()">Sign out</button></header>
+  <main>
+    <aside id="list"></aside>
+    <section id="mid">
+      <div id="bar">
+        <span class="dot" id="sdot"></span><b id="sname">–</b><span class="muted" id="stype"></span><span class="sp"></span>
+        <span class="muted" id="saddr"></span>
+        <button class="go" onclick="act('start')">Start</button>
+        <button onclick="act('restart')">Restart</button>
+        <button class="no" onclick="act('stop')">Stop</button>
+      </div>
+      <pre id="log"></pre>
+      <div id="cmdrow"><input id="cmd" placeholder="Command, e.g. time set day" autocomplete="off"><button onclick="send()">Send</button></div>
+    </section>
+    <aside>
+      <div class="tabs"><div id="t-players" class="on" onclick="tab('players')">Players</div><div id="t-props" onclick="tab('props')">Settings</div></div>
+      <div id="p-players" class="pane"></div>
+      <div id="p-props" class="pane" hidden></div>
+    </aside>
+  </main>
+</div>
+<dialog id="inv"><h3 id="invt"></h3><div id="invb"></div><p><button onclick="inv.close()">Close</button></p></dialog>
+<script>
+let token = localStorage.getItem('atx-token') || '', actions = JSON.parse(localStorage.getItem('atx-actions') || '[]');
+let servers = [], cur = null, since = 0, hist = [], hpos = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(path, body) {
+  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { showLogin(); throw new Error('login'); }
+  return r.json();
+}
+function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pin').focus(); }
+async function login() {
+  const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ pin: $('pin').value }) });
+  const j = await r.json();
+  if (!j.token) { $('lerr').textContent = j.error || 'Failed'; return; }
+  token = j.token; actions = j.actions;
+  localStorage.setItem('atx-token', token); localStorage.setItem('atx-actions', JSON.stringify(actions));
+  $('login').hidden = true; $('app').hidden = false; refresh();
+}
+function logout() { localStorage.removeItem('atx-token'); token = ''; showLogin(); }
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+async function refresh() {
+  try { servers = await api('servers'); } catch (e) { return; }
+  $('app').hidden = false; $('login').hidden = true;
+  if (!cur && servers.length) select(servers[0].id);
+  $('list').innerHTML = servers.map(s => `<div class="srv ${s.id === cur ? 'sel' : ''}" onclick="select('${s.id}')"><span class="dot ${s.state}"></span>${esc(s.name)}<small>${esc(s.type)} · ${s.players.length}${s.maxPlayers ? '/' + s.maxPlayers : ''} online</small></div>`).join('') || '<p class="pane muted">No servers yet. Create one in the app.</p>';
+  const s = servers.find(x => x.id === cur);
+  if (s) {
+    $('sdot').className = 'dot ' + s.state; $('sname').textContent = s.name; $('stype').textContent = s.type;
+    $('saddr').textContent = s.address || ('port ' + s.port);
+    if (!$('p-players').hidden) renderPlayers(s);
+  }
+}
+function select(id) { cur = id; since = 0; $('log').textContent = ''; refresh(); if (!$('p-props').hidden) loadProps(); }
+async function poll() {
+  if (cur && token) {
+    try {
+      const j = await api('servers/' + cur + '/console?since=' + since);
+      if (j.lines.length) {
+        const log = $('log'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+        log.textContent += j.lines.join('\n') + '\n';
+        if (log.textContent.length > 400000) log.textContent = log.textContent.slice(-300000);
+        if (stick) log.scrollTop = log.scrollHeight;
+      }
+      since = j.next;
+    } catch (e) {}
+  }
+  setTimeout(poll, 1000);
+}
+async function act(a) {
+  if (a === 'stop' && !confirm('Stop the server?')) return;
+  await api('servers/' + cur + '/' + a, {}); setTimeout(refresh, 500);
+}
+async function send() {
+  const c = $('cmd').value.trim(); if (!c) return;
+  hist.push(c); hpos = hist.length; $('cmd').value = '';
+  await api('servers/' + cur + '/command', { command: c });
+}
+$('cmd').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+  if (e.key === 'ArrowUp' && hpos > 0) { $('cmd').value = hist[--hpos]; e.preventDefault(); }
+  if (e.key === 'ArrowDown') { hpos = Math.min(hist.length, hpos + 1); $('cmd').value = hist[hpos] || ''; }
+});
+function tab(t) {
+  ['players', 'props'].forEach(x => { $('p-' + x).hidden = x !== t; $('t-' + x).className = x === t ? 'on' : ''; });
+  if (t === 'props') loadProps(); else refresh();
+}
+function renderPlayers(s) {
+  if (!s.running) { $('p-players').innerHTML = '<p class="muted">Server is not running.</p>'; return; }
+  if (!s.players.length) { $('p-players').innerHTML = '<p class="muted">Nobody is online.</p>'; return; }
+  $('p-players').innerHTML = s.players.map(p => `<div class="pl"><b>${esc(p)}</b><div class="acts">
+    <button onclick="showInv('${p}')">Inventory</button>
+    ${actions.map(a => `<button onclick="pact('${p}','${a.id}',${a.confirm},'${esc(a.label)}')">${esc(a.label)}</button>`).join('')}</div></div>`).join('');
+}
+async function pact(name, action, conf, label) {
+  if (conf && !confirm(label + ' ' + name + '?')) return;
+  await api('servers/' + cur + '/player', { name, action });
+}
+async function showInv(name) {
+  $('invt').textContent = name + "'s inventory"; $('invb').innerHTML = '<p class="muted">Loading…</p>'; inv.showModal();
+  const j = await api('servers/' + cur + '/inventory?name=' + encodeURIComponent(name));
+  if (!j.ok) { $('invb').innerHTML = '<p class="muted">The server did not answer.</p>'; return; }
+  const by = {}; j.items.forEach(i => by[i.slot] = i);
+  const row = r => r.map(n => { const i = by[n]; return `<div class="slot" title="${i ? esc(i.id) : ''}">${i ? esc(i.name) + (i.count > 1 ? `<b>${i.count}</b>` : '') : ''}</div>`; }).join('');
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  const extra = j.items.filter(i => i.slot < 0 || i.slot > 35);
+  $('invb').innerHTML = `<div class="grid">${row(range(9, 35))}</div><div class="grid" style="margin-top:8px">${row(range(0, 8))}</div>` +
+    (extra.length ? `<p class="muted">Armour / off-hand: ${extra.map(i => esc(i.name) + ' ×' + i.count).join(', ')}</p>` : '');
+}
+async function loadProps() {
+  if (!cur) return;
+  const p = await api('servers/' + cur + '/properties');
+  const keys = Object.keys(p).sort();
+  if (!keys.length) { $('p-props').innerHTML = '<p class="muted">Start the server once to create server.properties.</p>'; return; }
+  $('p-props').innerHTML = keys.map(k => {
+    const v = p[k];
+    const input = (v === 'true' || v === 'false')
+      ? `<select data-k="${k}"><option ${v === 'true' ? 'selected' : ''}>true</option><option ${v === 'false' ? 'selected' : ''}>false</option></select>`
+      : `<input data-k="${k}" value="${esc(v)}">`;
+    return `<div class="prop"><label>${esc(k)}</label>${input}</div>`;
+  }).join('') + '<button class="go" onclick="saveProps()">Save (restart to apply)</button> <span id="psaved" class="muted"></span>';
+}
+async function saveProps() {
+  const body = {}; document.querySelectorAll('#p-props [data-k]').forEach(e => body[e.dataset.k] = e.value);
+  await api('servers/' + cur + '/properties', body); $('psaved').textContent = 'Saved';
+}
+if (token) refresh(); else showLogin();
+setInterval(refresh, 3000); poll();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package org.atrixx.node.server
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.atrixx.node.runtime.JavaRuntime
 import java.io.File
 import java.io.Writer
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 enum class ServerState { STOPPED, INSTALLING, STARTING, RUNNING, STOPPING, CRASHED }
@@ -22,7 +24,25 @@ enum class ServerState { STOPPED, INSTALLING, STARTING, RUNNING, STOPPING, CRASH
 class ConsoleBuffer(private val max: Int = 1500) {
     private val _lines = MutableStateFlow<List<String>>(emptyList())
     val lines: StateFlow<List<String>> = _lines.asStateFlow()
-    fun add(line: String) = _lines.update { (it + line).takeLast(max) }
+    /** Number of lines ever added; lets the web console fetch only new lines. */
+    @Volatile var total: Long = 0
+        private set
+
+    @Synchronized
+    fun add(line: String) {
+        _lines.update { (it + line).takeLast(max) }
+        total++
+    }
+
+    /** Lines added after line number [since] (as counted by [total]) and the new cursor. */
+    @Synchronized
+    fun since(since: Long): Pair<List<String>, Long> {
+        val l = _lines.value
+        val first = total - l.size
+        val from = (since - first).coerceIn(0, l.size.toLong()).toInt()
+        return l.subList(from, l.size) to total
+    }
+
     fun clear() { _lines.value = emptyList() }
 }
 
@@ -36,6 +56,11 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
     private val _progress = MutableStateFlow<Float?>(null)
     /** Install/download progress 0..1, or null when idle/indeterminate. */
     val progress: StateFlow<Float?> = _progress.asStateFlow()
+
+    /** Line listeners for capturing command replies. */
+    private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
+    @Volatile var maxPlayers: Int = 0
+        private set
 
     @Volatile private var process: Process? = null
     @Volatile private var stdin: Writer? = null
@@ -109,6 +134,7 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
                 seq.forEach { line ->
                     console.add(line)
                     parseLine(line)
+                    listeners.forEach { l -> runCatching { l(line) } }
                 }
             }
             val code = p.waitFor()
@@ -124,9 +150,23 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
     private val joinRegex = Regex("""]: (\w{2,16}) joined the game""")
     private val leaveRegex = Regex("""]: (\w{2,16}) left the game""")
 
+    // Vanilla: "There are 1 of a max of 20 players online: Steve"; Paper: "There are 1 out of maximum 20 players online."
+    private val listRegex = Regex("""There are (\d+) (?:of a max of|out of maximum) (\d+) players online[.:]?(.*)$""")
+    private val nameRegex = Regex("""\w{2,16}""")
+
     private fun parseLine(line: String) {
+        listRegex.find(line)?.let { m ->
+            maxPlayers = m.groupValues[2].toIntOrNull() ?: maxPlayers
+            val names = m.groupValues[3].split(',').map { it.trim() }.filter { it.matches(nameRegex) }.toSet()
+            // Paper prints the names on another line; then keep what join/leave tracking found.
+            if (names.isNotEmpty() || m.groupValues[1] == "0") _players.value = names
+            return
+        }
         when {
-            _state.value == ServerState.STARTING && doneRegex.containsMatchIn(line) -> setState(ServerState.RUNNING)
+            _state.value == ServerState.STARTING && doneRegex.containsMatchIn(line) -> {
+                setState(ServerState.RUNNING)
+                sendCommand("list", echo = false)
+            }
             else -> {
                 joinRegex.find(line)?.let { m -> _players.update { it + m.groupValues[1] } }
                 leaveRegex.find(line)?.let { m -> _players.update { it - m.groupValues[1] } }
@@ -134,14 +174,31 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
         }
     }
 
-    fun sendCommand(command: String) {
+    fun sendCommand(command: String, echo: Boolean = true) {
         val w = stdin ?: return
         scope.launch(Dispatchers.IO) {
             runCatching {
-                w.write(command.trim()); w.write("\n"); w.flush()
+                synchronized(w) { w.write(command.trim()); w.write("\n"); w.flush() }
             }
         }
-        console.add("> $command")
+        if (echo) console.add("> $command")
+    }
+
+    /**
+     * Sends [command] and returns the first console line matching [match] within [timeoutMs],
+     * e.g. the reply of `data get entity`. Null when the server didn't answer in time.
+     */
+    suspend fun query(command: String, timeoutMs: Long = 4000, match: (String) -> Boolean): String? {
+        if (!isAlive) return null
+        val result = CompletableDeferred<String>()
+        val l: (String) -> Unit = { line -> if (match(line)) result.complete(line) }
+        listeners += l
+        try {
+            sendCommand(command, echo = false)
+            return withTimeoutOrNull(timeoutMs) { result.await() }
+        } finally {
+            listeners -= l
+        }
     }
 
     /** Graceful stop: `stop`, wait up to 60 s, then kill. */

@@ -83,6 +83,30 @@ object Modrinth {
         return Http.getJson("$API/project/$projectId/version?$params").jsonArray.map { it.jsonObject }.mapNotNull(::toFile)
     }
 
+    /**
+     * Of the given jar SHA-1 hashes, returns those whose Modrinth project says it can't run on a server
+     * (client-only mods such as minimaps, shaders, HUDs). Unknown jars are kept.
+     */
+    suspend fun clientOnly(sha1s: Collection<String>): Set<String> {
+        if (sha1s.isEmpty()) return emptySet()
+        val body = buildJsonObject {
+            putJsonArray("hashes") { sha1s.forEach { add(it) } }
+            put("algorithm", "sha1")
+        }
+        val (code, text) = Http.postJson("$API/version_files", body.toString())
+        if (code != 200) return emptySet()
+        val byHash = Http.json.parseToJsonElement(text).jsonObject
+            .mapValues { it.value.jsonObject["project_id"]!!.jsonPrimitive.content }
+        if (byHash.isEmpty()) return emptySet()
+        val clientOnlyProjects = byHash.values.distinct().chunked(100).flatMap { ids ->
+            val q = enc(ids.joinToString(",", "[", "]") { "\"$it\"" })
+            Http.getJson("$API/projects?ids=$q").jsonArray.map { it.jsonObject }
+                .filter { it["server_side"]?.jsonPrimitive?.contentOrNull == "unsupported" }
+                .map { it["id"]!!.jsonPrimitive.content }
+        }.toSet()
+        return byHash.filterValues { it in clientOnlyProjects }.keys
+    }
+
     suspend fun version(versionId: String): ContentFile? = toFile(Http.getJson("$API/version/$versionId").jsonObject)
 
     private fun toFile(v: JsonObject): ContentFile? {
