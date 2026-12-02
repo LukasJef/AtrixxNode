@@ -1,0 +1,81 @@
+# Builds the native pieces AtrixxNode downloads at runtime and publishes them to the `runtimes` release:
+#  - Java 17 / 21 / 25 for Android arm64 (repacked Termux OpenJDK builds)
+#  - playitd for Android arm64 (cross-compiled from playit-cloud/playit-agent, BSD-2-Clause)
+# Run manually from the Actions tab whenever you want to refresh them.
+name: Runtimes
+
+on:
+  workflow_dispatch:
+    inputs:
+      playit_ref:
+        description: "playit-agent git ref (tag/branch)"
+        default: "master"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        major: [17, 21, 25]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/build_jre_bundle.py ${{ matrix.major }} dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: java-${{ matrix.major }}
+          path: |
+            dist/java-${{ matrix.major }}-android-arm64.tar.xz
+            dist/java-${{ matrix.major }}.sha256
+
+  playit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: playit-cloud/playit-agent
+          ref: ${{ inputs.playit_ref }}
+          path: playit-agent
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build playitd
+        working-directory: playit-agent
+        run: |
+          cargo ndk -t arm64-v8a --platform 26 build --release -p playitd --bin playitd
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp playit-agent/target/aarch64-linux-android/release/playitd dist/playitd-android-arm64
+          echo "$(sha256sum dist/playitd-android-arm64 | cut -d' ' -f1) $(stat -c%s dist/playitd-android-arm64)" > dist/playitd.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playitd
+          path: dist/*
+
+  publish:
+    needs: [java, playit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: python3 scripts/make_manifest.py dist "${{ github.repository }}"
+      - name: Publish to the `runtimes` release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view runtimes >/dev/null 2>&1 || \
+            gh release create runtimes --title "Runtimes (Java + playit for Android)" \
+              --notes "Native runtimes downloaded by the AtrixxNode app. Not an app release." --prerelease
+          gh release upload runtimes dist/*.tar.xz dist/playitd-android-arm64 dist/runtimes.json --clobber

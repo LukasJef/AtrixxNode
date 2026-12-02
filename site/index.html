@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtrixxNode — Minecraft server on your phone</title>
+<meta name="description" content="Host a Minecraft Java server on your Android phone. Paper, Fabric, Forge, NeoForge, modpacks, your own playit.gg or frp tunnel. Free, open source, no ads, no time limits.">
+<meta property="og:title" content="AtrixxNode — Minecraft server on your phone">
+<meta property="og:description" content="Paper, Fabric, Forge, NeoForge and modpacks on Android. Your own playit.gg tunnel. No ads, no 2-hour limit.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'><path fill='%233DDC84' d='M54 28 76 40v24L54 76 32 64V40Z'/><path fill='%231F8F55' d='M54 52 76 40v24L54 76Z'/><path fill='%237CF0B0' d='M54 28 76 40 54 52 32 40Z'/></svg>">
+<style>
+  :root {
+    --bg: #0e1116; --panel: #151a21; --panel2: #1b2028; --text: #e6edf3; --muted: #9aa7b4;
+    --brand: #3ddc84; --brand-ink: #00391c; --line: #263040;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg: #f6f8fa; --panel: #fff; --panel2: #eef2f5; --text: #0e1116; --muted: #57606a; --brand: #1b8a4f; --brand-ink: #fff; --line: #d8dee4; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--brand); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--text); text-decoration: none; }
+  .logo svg { width: 34px; height: 34px; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 15px; }
+  nav a:hover { color: var(--text); }
+  .hero { padding: 56px 0 40px; text-align: center; }
+  .hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--brand); }
+  .hero p { color: var(--muted); font-size: 19px; max-width: 660px; margin: 0 auto 28px; }
+  .cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; }
+  .btn.primary { background: var(--brand); color: var(--brand-ink); }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 36px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  h2 { font-size: 28px; margin: 56px 0 14px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 16px; overflow: hidden; font-size: 15px; }
+  th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: var(--panel2); }
+  td.y { color: var(--brand); font-weight: 700; }
+  td.n { color: #ff6b6b; }
+  .table-scroll { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); }
+  ol.steps { padding-left: 20px; color: var(--muted); }
+  ol.steps li { margin: 6px 0; } ol.steps b { color: var(--text); }
+  footer { color: var(--muted); font-size: 13px; padding: 40px 0 60px; border-top: 1px solid var(--line); margin-top: 60px; }
+  @media (max-width: 560px) { nav a.hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/">
+      <svg viewBox="0 0 108 108" aria-hidden="true"><path fill="#3DDC84" d="M54 28 76 40v24L54 76 32 64V40Z"/><path fill="#1F8F55" d="M54 52 76 40v24L54 76Z"/><path fill="#7CF0B0" d="M54 28 76 40 54 52 32 40Z"/><path fill="#0E1116" d="M50 46h8v8h-8z"/></svg>
+      AtrixxNode
+    </a>
+    <nav>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#compare">Compare</a>
+      <a class="gh" href="#">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Your phone is now a<br><span>Minecraft server</span></h1>
+    <p>Paper, Fabric, Forge, NeoForge and full modpacks, hosted on your Android phone. Friends join through your own playit.gg tunnel. No port forwarding, no ads, no 2-hour shutdowns.</p>
+    <div class="cta">
+      <a class="btn primary dl" href="#">Download APK</a>
+      <a class="btn ghost gh" href="#">Source code</a>
+    </div>
+    <div class="meta" id="version">Free &amp; open source · GPL-3.0 · Android 8+ (arm64)</div>
+  </section>
+
+  <section id="features" class="grid">
+    <div class="card"><h3>Every server type</h3><p>Vanilla, Paper, Purpur, Fabric, Forge and NeoForge, from 1.16 up to 26.x. Correct Java downloaded automatically.</p></div>
+    <div class="card"><h3>Mods &amp; plugins in one tap</h3><p>Search Modrinth and CurseForge filtered to your version. Required dependencies are installed for you.</p></div>
+    <div class="card"><h3>Modpacks</h3><p>Install packs straight from Modrinth or CurseForge, or import a .mrpack / CurseForge zip.</p></div>
+    <div class="card"><h3>Your own playit.gg</h3><p>Link your playit account and get a public address instantly. The tunnel never expires.</p></div>
+    <div class="card"><h3>Your own VPS &amp; domain</h3><p>Built-in frp client for your own server, plus LAN and port-forwarding helpers for custom domains.</p></div>
+    <div class="card"><h3>No ads. Ever.</h3><p>Open source, no tracking, no accounts. Console, player list, server.properties editor and auto-restart included.</p></div>
+  </section>
+
+  <h2 id="compare">Why AtrixxNode?</h2>
+  <div class="table-scroll">
+    <table>
+      <tr><th></th><th>AtrixxNode</th><th>Typical phone server apps</th></tr>
+      <tr><td>Forge / NeoForge modpacks</td><td class="y">Yes</td><td class="n">Often not</td></tr>
+      <tr><td>Session time limit</td><td class="y">None</td><td class="n">Tunnel stops after ~2 h</td></tr>
+      <tr><td>Tunnel</td><td class="y">Your own playit.gg or frp</td><td>Vendor tunnel</td></tr>
+      <tr><td>Ads</td><td class="y">None</td><td class="n">Yes</td></tr>
+      <tr><td>Source code</td><td class="y">GPL-3.0</td><td class="n">Closed</td></tr>
+    </table>
+  </div>
+
+  <h2>Get started</h2>
+  <ol class="steps">
+    <li><b>Download</b> the APK and allow installing from your browser. Android may say the app was built for an older version, which is expected (see README).</li>
+    <li><b>Create a server</b>: pick Paper/Fabric/Forge/NeoForge and a version, or choose a modpack.</li>
+    <li><b>Open Network → playit.gg</b> and link your free playit account.</li>
+    <li><b>Press Start</b> and share the address with your friends.</li>
+  </ol>
+
+  <footer>
+    AtrixxNode is not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+    Uses playit-agent (BSD-2-Clause), frp (Apache-2.0) and OpenJDK (GPLv2+CE).
+  </footer>
+</div>
+<script>
+  // Set this to your GitHub "owner/repo".
+  const REPO = "LukasJef/AtrixxNode";
+  document.querySelectorAll("a.gh").forEach(a => a.href = `https://github.com/${REPO}`);
+  document.querySelectorAll("a.dl").forEach(a => a.href = `https://github.com/${REPO}/releases/latest`);
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : null).then(rel => {
+    if (!rel) return;
+    const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+    if (apk) document.querySelectorAll("a.dl").forEach(a => { a.href = apk.browser_download_url; a.textContent = `Download ${rel.tag_name}`; });
+    document.getElementById("version").textContent = `Latest: ${rel.tag_name} · Free & open source · GPL-3.0 · Android 8+ (arm64)`;
+  }).catch(() => {});
+</script>
+</body>
+</html>
