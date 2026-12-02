@@ -51,7 +51,9 @@ android {
                 storeFile = file(storeFilePath)
                 storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("ATRIXX_KEYSTORE_PASSWORD")
                 keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("ATRIXX_KEY_ALIAS")
-                keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("ATRIXX_KEY_PASSWORD")
+                // Our keystore uses the same password for store and key, so an empty key password falls back to it.
+                keyPassword = (keystoreProps.getProperty("keyPassword") ?: System.getenv("ATRIXX_KEY_PASSWORD"))
+                    ?.ifBlank { null } ?: storePassword
             }
         }
     }

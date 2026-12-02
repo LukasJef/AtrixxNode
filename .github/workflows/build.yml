@@ -39,6 +39,16 @@ jobs:
             exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d --ignore-garbage > "$RUNNER_TEMP/release.jks"
+          echo "Decoded keystore: $(stat -c%s "$RUNNER_TEMP/release.jks") bytes (expected about 4300)"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" > "$RUNNER_TEMP/ks.txt" 2>&1; then
+            echo "::error::Keystore can't be opened: $(head -1 "$RUNNER_TEMP/ks.txt"). Check ATRIXX_KEYSTORE_BASE64 (whole file, no extra text) and ATRIXX_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::Alias '$KEY_ALIAS' not found in the keystore (ATRIXX_KEY_ALIAS should be atrixxnode)."
+            exit 1
+          fi
+          echo "Keystore OK"
           echo "ATRIXX_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build APKs
