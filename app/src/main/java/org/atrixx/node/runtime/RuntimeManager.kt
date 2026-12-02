@@ -16,7 +16,10 @@ import java.io.File
 import java.io.IOException
 
 @Serializable
-data class RuntimeAsset(val major: Int = 0, val url: String, val sha256: String? = null, val size: Long = 0)
+data class RuntimeAsset(val major: Int = 0, val url: String, val sha256: String? = null, val size: Long = 0) {
+    /** Identifies the published build; changes when CI republishes the asset under the same URL. */
+    val id: String get() = sha256 ?: url
+}
 
 /**
  * runtimes.json, published by CI as an asset of the `runtimes` GitHub release.
@@ -70,9 +73,12 @@ class RuntimeManager(private val paths: Paths) {
     suspend fun ensureJava(major: Int, log: (String) -> Unit, progress: Progress): JavaRuntime = lock.withLock {
         if (!abiSupported) throw IOException("This phone is not 64-bit ARM (arm64-v8a). AtrixxNode needs an arm64 device.")
         val dir = File(paths.runtimes, "java-$major")
-        if (File(dir, ".installed").exists()) return JavaRuntime(major, dir)
-        val asset = manifest().java.firstOrNull { it.major == major }
-            ?: throw IOException("Java $major is not published in runtimes.json")
+        val marker = File(dir, ".installed")
+        // Offline: keep using whatever is installed. Online: re-download when the published bundle changed.
+        val published = runCatching { manifest().java.firstOrNull { it.major == major } }.getOrNull()
+        if (marker.exists() && (published == null || marker.readText() == published.id)) return JavaRuntime(major, dir)
+        val asset = published ?: throw IOException("Java $major is not published in runtimes.json")
+        if (marker.exists()) log("Updating Java $major runtime…")
         log("Downloading Java $major runtime (${asset.size / 1_000_000} MB)…")
         val archive = File(paths.downloads, "java-$major.tar.xz")
         Http.download(asset.url, archive, asset.sha256, "SHA-256", progress = progress)
@@ -83,7 +89,7 @@ class RuntimeManager(private val paths: Paths) {
         File(dir, "jvm/bin").listFiles()?.forEach { it.setExecutable(true, false) }
         File(dir, "jvm/lib").listFiles()?.filter { it.name == "jspawnhelper" || it.name == "jexec" }
             ?.forEach { it.setExecutable(true, false) }
-        File(dir, ".installed").writeText(asset.url)
+        marker.writeText(asset.id)
         JavaRuntime(major, dir)
     }
 
@@ -94,11 +100,11 @@ class RuntimeManager(private val paths: Paths) {
         val asset = manifest().playit ?: throw IOException("playit agent is not published in runtimes.json")
         val bin = File(paths.bin, "playitd")
         val marker = File(paths.bin, "playitd.version")
-        if (bin.exists() && marker.exists() && marker.readText() == asset.url) return bin
+        if (bin.exists() && marker.exists() && marker.readText() == asset.id) return bin
         log("Downloading playit agent…")
         Http.download(asset.url, bin, asset.sha256, "SHA-256")
         bin.setExecutable(true, false)
-        marker.writeText(asset.url)
+        marker.writeText(asset.id)
         bin
     }
 
