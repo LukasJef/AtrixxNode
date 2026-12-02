@@ -45,7 +45,9 @@ android {
     signingConfigs {
         create("release") {
             val storeFilePath = keystoreProps.getProperty("storeFile") ?: System.getenv("ATRIXX_KEYSTORE")
-            if (storeFilePath != null) {
+            val ks = storeFilePath?.let { file(it) }
+            // Only sign with the release key when it is really there; otherwise fall back to the debug key.
+            if (ks != null && ks.isFile && ks.length() > 0) {
                 storeFile = file(storeFilePath)
                 storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("ATRIXX_KEYSTORE_PASSWORD")
                 keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("ATRIXX_KEY_ALIAS")

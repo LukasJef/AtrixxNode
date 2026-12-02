@@ -16,12 +16,12 @@ jobs:
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
       ATRIXX_GITHUB_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
@@ -30,8 +30,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_B64: ${{ secrets.ATRIXX_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ATRIXX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ATRIXX_KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Releases must always be signed with the same key, or users can't update. Fail loudly instead.
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Signing secrets missing. Add ATRIXX_KEYSTORE_BASE64, ATRIXX_KEYSTORE_PASSWORD, ATRIXX_KEY_ALIAS and ATRIXX_KEY_PASSWORD in Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d --ignore-garbage > "$RUNNER_TEMP/release.jks"
           echo "ATRIXX_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build APKs

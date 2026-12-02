@@ -22,8 +22,8 @@ jobs:
       matrix:
         major: [17, 21, 25]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python3 scripts/build_jre_bundle.py ${{ matrix.major }} dist
@@ -37,7 +37,7 @@ jobs:
   playit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: playit-cloud/playit-agent
           ref: ${{ inputs.playit_ref }}
@@ -65,7 +65,7 @@ jobs:
     needs: [java, playit]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: dist
