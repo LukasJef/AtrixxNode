@@ -284,7 +284,7 @@ function promptBox(title, label, value = "") {
     const b = modal(`<h2>${esc(title)}</h2><label style="margin-top:14px">${esc(label)}<input id="pv" value="${esc(value)}"></label><div class="btns"><button id="cNo">Cancel</button><button id="cOk" class="pri">OK</button></div>`);
     const i = $("#pv", b); i.focus(); i.select();
     const ok = () => { const v = i.value.trim(); closeModal(); res(v || null); };
-    i.onkeydown = e => e.key === "Enter" && ok();
+    i.onkeydown = e => { if (e.key === "Enter") ok(); };
     $("#cNo", b).onclick = () => { closeModal(); res(null); };
     $("#cOk", b).onclick = ok;
   });
@@ -312,7 +312,7 @@ async function login() {
   } catch (e) { $("#loginErr").textContent = e.message; }
 }
 $("#loginBtn").onclick = login;
-$("#pin").onkeydown = e => e.key === "Enter" && login();
+$("#pin").onkeydown = e => { if (e.key === "Enter") login(); };
 function logout() { showLogin(); }
 
 // ------------------------------------------------------------- main loop
@@ -833,7 +833,7 @@ const tabContent = run(async () => {
     await post(sv("content/remove"), { kind: CK, file: b.dataset.rm }); tabContent();
   }));
   const go = () => search($("#cq").value);
-  $("#cgo").onclick = go; $("#cq").onkeydown = e => e.key === "Enter" && go();
+  $("#cgo").onclick = go; $("#cq").onkeydown = e => { if (e.key === "Enter") go(); };
   if ($("#csrc")) $("#csrc").onchange = e => { CSRC = e.target.value; go(); };
   const drop = $("#cdrop");
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("drop"); };
