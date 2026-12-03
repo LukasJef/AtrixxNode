@@ -37,6 +37,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -129,7 +132,9 @@ fun ServerSettingsTab(graph: AppGraph, profile: ServerProfile, onDeleted: () -> 
             if (File(dir, "server-icon.png").exists()) TextButton(onClick = { File(dir, "server-icon.png").delete(); iconVersion++ }) { Text("Remove icon") }
         }
         OutlinedTextField(motd, { v -> motd = v.copy(text = v.text.lines().take(2).joinToString("\n")) },
-            label = { Text("Description (MOTD), 2 lines") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 2)
+            label = { Text("Description (MOTD), 2 lines") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 2,
+            textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+            visualTransformation = { t -> TransformedText(motdPreview(t.text, keepCodes = true, base = Color(0xFFDDDDDD)), OffsetMapping.Identity) })
         MotdPalette { code ->
             val sel = motd.selection
             val t = motd.text.substring(0, sel.start) + "§$code" + motd.text.substring(sel.end)
@@ -278,8 +283,8 @@ private val mcColors = mapOf(
 )
 
 /** Renders Minecraft § formatting codes like the multiplayer screen does. */
-fun motdPreview(text: String): AnnotatedString = buildAnnotatedString {
-    var color = Color(0xFFAAAAAA)
+fun motdPreview(text: String, keepCodes: Boolean = false, base: Color = Color(0xFFAAAAAA)): AnnotatedString = buildAnnotatedString {
+    var color = base
     var bold = false; var italic = false; var under = false; var strike = false
     var i = 0
     while (i < text.length) {
@@ -291,7 +296,13 @@ fun motdPreview(text: String): AnnotatedString = buildAnnotatedString {
                 'o' -> italic = true
                 'n' -> under = true
                 'm' -> strike = true
-                'r' -> { color = Color(0xFFAAAAAA); bold = false; italic = false; under = false; strike = false }
+                'r' -> { color = base; bold = false; italic = false; under = false; strike = false }
+            }
+            // In the editor the codes stay visible (dimmed, in the colour they switch to).
+            if (keepCodes) {
+                pushStyle(SpanStyle(color = color.copy(alpha = 0.55f)))
+                append(text, i, i + 2)
+                pop()
             }
             i += 2
             continue

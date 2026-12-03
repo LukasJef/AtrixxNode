@@ -69,4 +69,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "AtrixxNode-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "AtrixxNode-${GITHUB_REF_NAME}.apk" --title "AtrixxNode $GITHUB_REF_NAME" --generate-notes
+          # A re-pushed tag (small fix folded into the same version) replaces the APK of the existing release.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "AtrixxNode-${GITHUB_REF_NAME}.apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "AtrixxNode-${GITHUB_REF_NAME}.apk" --title "AtrixxNode $GITHUB_REF_NAME" --generate-notes
+          fi
