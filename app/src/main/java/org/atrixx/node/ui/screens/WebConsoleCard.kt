@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +35,8 @@ import org.atrixx.node.ui.copyToClipboard
 fun WebConsoleCard(graph: AppGraph) {
     val ctx = LocalContext.current
     val on by graph.settings.webConsole.collectAsState()
+    val full by graph.settings.webFullAccess.collectAsState()
+    var askFull by remember { mutableStateOf(false) }
     val status by graph.web.status.collectAsState()
     var pin by remember { mutableStateOf(graph.settings.webPin) }
     val urls = remember(on, status) { graph.web.urls() }
@@ -62,9 +65,20 @@ fun WebConsoleCard(graph: AppGraph) {
                         graph.web.revokeAll()
                     }) { Text("New PIN") }
                 }
+                SwitchRow("Full access",
+                    "Also files, settings, worlds, backups, mods & plugins, new servers, modpack import and playit – everything the app can do.", full) {
+                    if (it) askFull = true else graph.settings.setWebFullAccess(false)
+                }
                 Text("Anyone on this network with the PIN can control your servers. Don't use it on public Wi-Fi.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
+    if (askFull) AlertDialog(
+        onDismissRequest = { askFull = false },
+        title = { Text("Turn on full access?") },
+        text = { Text("Whoever signs in with the PIN can then read, change and delete any server file, replace worlds and install mods. Only do this on your own Wi-Fi.") },
+        confirmButton = { TextButton(onClick = { askFull = false; graph.settings.setWebFullAccess(true) }) { Text("Turn on") } },
+        dismissButton = { TextButton(onClick = { askFull = false }) { Text("Cancel") } },
+    )
 }

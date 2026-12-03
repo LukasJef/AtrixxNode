@@ -146,6 +146,51 @@ class TunnelManager(
 
     private fun setAddress(id: String, addr: String) = _addresses.update { it + (id to addr) }
 
+    /** Progress of a playit account link started from the web console. */
+    data class LinkState(val url: String, val status: String, val done: Boolean = false, val failed: Boolean = false)
+    private val _link = MutableStateFlow<LinkState?>(null)
+    val link: StateFlow<LinkState?> = _link.asStateFlow()
+    private var linkJob: Job? = null
+
+    /** Starts the playit claim flow and returns the URL the user has to open and approve. */
+    fun startLink(): String {
+        linkJob?.cancel()
+        val code = PlayitApi.newClaimCode()
+        val url = PlayitApi.claimUrl(code)
+        _link.value = LinkState(url, "Open the link, sign in to playit.gg and approve the agent")
+        linkJob = scope.launch {
+            val api = PlayitApi()
+            val deadline = System.currentTimeMillis() + 20 * 60_000
+            var accepted = false
+            while (!accepted && System.currentTimeMillis() < deadline) {
+                when (runCatching { api.claimSetup(code) }.getOrNull()) {
+                    "WaitingForUser" -> _link.value = LinkState(url, "Approve the agent on playit.gg")
+                    "UserAccepted" -> accepted = true
+                    "UserRejected" -> { _link.value = LinkState(url, "Rejected on playit.gg", failed = true); return@launch }
+                }
+                if (!accepted) delay(1500)
+            }
+            while (System.currentTimeMillis() < deadline) {
+                try {
+                    val key = api.claimExchange(code)
+                    settings.setPlayitSecret(key.trim())
+                    startAgentAfterLink { playitAgent.log.add(it) }
+                    _link.value = LinkState(url, "Linked", done = true)
+                    return@launch
+                } catch (e: PlayitException) {
+                    _link.value = LinkState(url, "Finishing (${e.reason})…")
+                } catch (e: Exception) {
+                    _link.value = LinkState(url, "Error: ${e.message}")
+                }
+                delay(1500)
+            }
+            _link.value = LinkState(url, "Timed out", failed = true)
+        }
+        return url
+    }
+
+    fun cancelLink() { linkJob?.cancel(); _link.value = null }
+
     companion object { private const val SETUP = "setup" }
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")

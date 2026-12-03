@@ -75,6 +75,45 @@ class WorldManager(private val serverDir: File, private val backupRoot: File) {
         return out
     }
 
+    /**
+     * Imports a world someone made elsewhere (singleplayer save, another server). [zip] may contain the world
+     * folder at any depth; it is found by its level.dat. Bukkit-style _nether/_the_end siblings come along.
+     * Replaces the current world; the server must be stopped.
+     */
+    fun importWorld(zip: File) {
+        val names = java.util.zip.ZipFile(zip).use { z -> z.entries().toList().map { it.name.replace('\\', '/') } }
+        val levelDat = names.filter { it.endsWith("level.dat") && !it.contains("__MACOSX") }.minByOrNull { it.count { c -> c == '/' } }
+            ?: throw IOException("No level.dat in this zip – it doesn't look like a Minecraft world")
+        val prefix = levelDat.removeSuffix("level.dat")           // e.g. "My World/" or ""
+        val parent = prefix.trimEnd('/').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+        val base = prefix.trimEnd('/').substringAfterLast('/')
+        // source prefix -> destination folder name
+        val map = linkedMapOf(prefix to levelName)
+        if (base.isNotEmpty()) {
+            listOf("_nether", "_the_end").forEach { suf ->
+                val p = "$parent$base$suf/"
+                if (names.any { it.startsWith(p) }) map[p] = "$levelName$suf"
+            }
+        }
+        worldRoots().forEach { it.deleteRecursively() }
+        val root = serverDir.canonicalFile
+        ZipInputStream(zip.inputStream().buffered()).use { z ->
+            generateSequence { z.nextEntry }.forEach { e ->
+                val name = e.name.replace('\\', '/')
+                val (src, destDir) = map.entries.firstOrNull { name.startsWith(it.key) }?.toPair() ?: return@forEach
+                val rel = name.removePrefix(src)
+                if (rel.isEmpty() || rel.endsWith("session.lock")) return@forEach
+                val dest = File(root, "$destDir/$rel").canonicalFile
+                if (!dest.path.startsWith(root.path + File.separator)) throw IOException("Unsafe path in zip: ${e.name}")
+                if (e.isDirectory) dest.mkdirs() else {
+                    dest.parentFile?.mkdirs()
+                    dest.outputStream().use { z.copyTo(it) }
+                }
+            }
+        }
+        if (!File(level, "level.dat").exists()) throw IOException("Import failed: level.dat is missing after extracting")
+    }
+
     /** Replaces the current world with [zip]. The server must be stopped. */
     fun restore(zip: File) {
         worldRoots().forEach { it.deleteRecursively() }

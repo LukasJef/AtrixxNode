@@ -75,6 +75,7 @@ import org.atrixx.node.server.PropSpec
 import org.atrixx.node.server.PropType
 import org.atrixx.node.server.PropertyCatalog
 import org.atrixx.node.server.ServerProfile
+import org.atrixx.node.server.ServerIcon
 import org.atrixx.node.server.ServerProperties
 import java.io.File
 
@@ -100,7 +101,7 @@ fun ServerSettingsTab(graph: AppGraph, profile: ServerProfile, onDeleted: () -> 
     val generated = props.entries().isNotEmpty()
 
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null && saveServerIcon(ctx, uri, File(dir, "server-icon.png"))) iconVersion++
+        if (uri != null && ctx.contentResolver.openInputStream(uri)?.use { ServerIcon.save(it, File(dir, "server-icon.png")) } == true) iconVersion++
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -321,12 +322,3 @@ private fun MotdPalette(onInsert: (Char) -> Unit) {
     }
 }
 
-/** Center-crops the picked image to 64×64 PNG, the size Minecraft requires for server-icon.png. */
-private fun saveServerIcon(ctx: Context, uri: Uri, dest: File): Boolean = runCatching {
-    val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
-    val side = minOf(src.width, src.height)
-    val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
-    val icon = Bitmap.createScaledBitmap(square, 64, 64, true)
-    dest.outputStream().use { icon.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    true
-}.getOrDefault(false)

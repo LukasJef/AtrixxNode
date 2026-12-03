@@ -61,6 +61,9 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
     private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
     @Volatile var maxPlayers: Int = 0
         private set
+    /** When the current process was started (0 = never). */
+    @Volatile var startedAt: Long = 0
+        private set
 
     @Volatile private var process: Process? = null
     @Volatile private var stdin: Writer? = null
@@ -94,6 +97,7 @@ class ServerInstance(val id: String, private val scope: CoroutineScope) {
         if (isAlive) return
         val launch = profile.launch ?: error("Server is not installed")
         stopRequested = false
+        startedAt = System.currentTimeMillis()
         _players.value = emptySet()
 
         val cmd = buildList {

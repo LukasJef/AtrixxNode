@@ -3,184 +3,1073 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AtrixxNode Console</title>
+<title>AtrixxNode</title>
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
-  :root { --bg:#0e1116; --panel:#161b22; --line:#262d38; --text:#e6edf3; --dim:#8b949e; --acc:#3ddc84; --warn:#ffc857; --err:#ff6b6b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
-  header b { font-size:16px; } header .sp { flex:1; }
-  button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
-  button:hover { border-color:var(--dim); } button.go { background:#1f6f43; } button.no { background:#6e2a2a; }
-  button:disabled { opacity:.4; cursor:default; }
-  input, textarea, select { background:#0b0e13; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; }
-  main { display:grid; grid-template-columns: 240px 1fr 280px; height: calc(100vh - 53px); }
-  aside, section { overflow:auto; border-right:1px solid var(--line); }
-  .srv { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
-  .srv.sel { background:#1c2330; } .srv small { color:var(--dim); display:block; }
-  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--dim); }
-  .RUNNING { background:var(--acc); } .STARTING, .INSTALLING { background:var(--warn); } .CRASHED { background:var(--err); }
-  #mid { display:flex; flex-direction:column; }
-  #bar { display:flex; gap:8px; padding:10px; border-bottom:1px solid var(--line); align-items:center; flex-wrap:wrap; }
-  #bar .sp { flex:1; }
-  #log { flex:1; overflow:auto; margin:0; padding:10px; font:12px/1.35 ui-monospace, Consolas, monospace; background:#090c10; white-space:pre-wrap; word-break:break-all; }
-  #cmdrow { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); } #cmd { flex:1; }
-  .tabs { display:flex; border-bottom:1px solid var(--line); } .tabs div { flex:1; text-align:center; padding:9px; cursor:pointer; color:var(--dim); }
-  .tabs div.on { color:var(--text); border-bottom:2px solid var(--acc); }
-  .pane { padding:12px; } .pl { padding:8px 0; border-bottom:1px solid var(--line); }
-  .pl .acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .pl .acts button { padding:3px 7px; font-size:12px; }
-  .prop { margin-bottom:8px; } .prop label { display:block; color:var(--dim); font-size:12px; } .prop input { width:100%; }
-  #login { max-width:320px; margin:12vh auto; background:var(--panel); padding:24px; border-radius:10px; border:1px solid var(--line); }
-  #login input { width:100%; font-size:22px; letter-spacing:6px; text-align:center; margin:12px 0; }
-  .muted { color:var(--dim); } .err { color:var(--err); }
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; max-width:560px; width:95vw; }
-  .grid { display:grid; grid-template-columns:repeat(9,1fr); gap:3px; } .slot { aspect-ratio:1; background:#232a34; border:1px solid #333c49; border-radius:3px; font-size:9px; padding:2px; overflow:hidden; position:relative; }
-  .slot b { position:absolute; right:3px; bottom:1px; color:#ffe066; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; height:auto; } aside, section { border-right:0; } #log { height:50vh; } }
+:root{--bg:#0b0e13;--panel:#12161d;--card:#171c24;--card2:#1d232d;--line:#262e3a;--text:#e6edf3;--dim:#8b949e;--acc:#3ddc84;--accd:#0b3d27;--warn:#ffc857;--err:#ff6b6b;--blue:#58a6ff;--r:12px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--acc)}
+button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 13px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{border-color:#3a4554}
+button.pri{background:var(--acc);border-color:var(--acc);color:#04170d;font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button.red{background:#3a1717;border-color:#5c2323;color:#ffb3b3}
+button.ghost{background:transparent;border-color:transparent}
+button.ghost:hover{background:var(--card2)}
+button.sm{padding:4px 9px;font-size:12.5px;border-radius:7px}
+button:disabled{opacity:.4;cursor:default}
+input,textarea,select{background:#0a0d12;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+textarea{resize:vertical}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+.dim{color:var(--dim)}
+.row{display:flex;align-items:center;gap:10px}
+.col{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1;min-width:0}
+.wrap{flex-wrap:wrap}
+.hidden{display:none!important}
+h2{font-size:17px;margin:0}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:22px 0 10px}
+h3:first-child{margin-top:0}
+
+/* login */
+#login{height:100%;display:flex;align-items:center;justify-content:center}
+.loginbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px;width:340px;text-align:center}
+.loginbox img{width:72px;height:72px;border-radius:16px}
+.loginbox input{width:100%;text-align:center;font-size:26px;letter-spacing:.4em;margin:18px 0 12px}
+.loginbox button{width:100%;justify-content:center;padding:10px}
+
+/* layout */
+#app{display:grid;grid-template-columns:260px 1fr;height:100%}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.brand img{width:34px;height:34px;border-radius:9px}
+.brand b{font-size:16px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.badge.full{background:var(--accd);color:var(--acc);border-color:#14603b}
+#srvs{flex:1;overflow:auto;padding:8px}
+.srv{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer;margin-bottom:2px}
+.srv:hover{background:var(--card)}
+.srv.sel{background:var(--card2)}
+.srv img{width:36px;height:36px;border-radius:8px;image-rendering:pixelated;background:#0a0d12}
+.srv .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srv small{color:var(--dim);font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#4b5563;flex:none}
+.dot.RUNNING{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.dot.STARTING,.dot.STOPPING,.dot.INSTALLING{background:var(--warn)}
+.dot.CRASHED{background:var(--err)}
+.sidebtns{padding:8px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)}
+.sidebtns button{justify-content:flex-start}
+#sys{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+#sys b{color:var(--text);font-weight:500}
+
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#head{padding:16px 22px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+#head .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#head .ico{width:52px;height:52px;border-radius:11px;image-rendering:pixelated;background:#0a0d12}
+#head h2{font-size:20px}
+.state{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--dim)}
+.state.RUNNING{background:var(--accd);color:var(--acc)}
+.state.STARTING,.state.STOPPING,.state.INSTALLING{background:#3d3110;color:var(--warn)}
+.state.CRASHED{background:#3a1717;color:var(--err)}
+.addr{cursor:pointer;font-size:13px;padding:3px 9px;border-radius:7px;background:#0a0d12;border:1px solid var(--line)}
+.addr:hover{border-color:var(--acc)}
+.stats{display:flex;gap:18px;font-size:12.5px;color:var(--dim);margin-top:6px;flex-wrap:wrap}
+.stats b{color:var(--text);font-weight:500}
+#tabs{display:flex;gap:2px;margin-top:14px;overflow-x:auto}
+#tabs button{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;color:var(--dim)}
+#tabs button.on{color:var(--text);border-bottom-color:var(--acc)}
+#tabs button .lock{font-size:11px;opacity:.7}
+#body{flex:1;overflow:auto;padding:22px;min-height:0}
+#body.flush{padding:0;display:flex;flex-direction:column}
+.narrow{max-width:900px}
+.empty{color:var(--dim);text-align:center;padding:60px 20px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+
+/* settings rows (label + control, green key=value strip) */
+.set{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.set .in{display:flex;align-items:center;gap:16px;padding:14px 16px}
+.set .lbl{flex:1;min-width:0}
+.set .lbl b{display:block;font-weight:600;font-size:14.5px}
+.set .lbl span{color:var(--dim);font-size:12.5px}
+.set .kv{padding:6px 16px;font:12.5px ui-monospace,"Cascadia Mono",Consolas,monospace;background:rgba(61,220,132,.09);color:var(--acc);border-top:1px solid rgba(61,220,132,.18)}
+.set.chg{border-color:#7a6420}
+.set.chg .kv{background:rgba(255,200,87,.1);color:var(--warn);border-top-color:rgba(255,200,87,.25)}
+.set.chg .kv::after{content:"  • unsaved";opacity:.75}
+.sw{position:relative;width:50px;height:28px;flex:none;cursor:pointer}
+.sw input{display:none}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#2b3340;transition:.15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#c9d1d9;transition:.15s;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.sw input:checked+i{background:var(--acc)}
+.sw input:checked+i::after{left:25px;background:#fff;content:"✓";color:#139a4f}
+.sw.dis{opacity:.5;cursor:default}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.step button{border:none;border-radius:0;background:var(--card2);padding:7px 12px;font-size:16px;line-height:1}
+.step input{border:none;border-radius:0;width:78px;text-align:center;background:#0a0d12}
+.unit{color:var(--dim);font-size:12.5px;margin-left:6px}
+.set select{min-width:170px}
+.set input.txt{width:240px}
+.savebar{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:12px 22px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;z-index:3}
+.motd{background:#1a1a1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23202020'/%3E%3Crect width='4' height='4' fill='%23262626'/%3E%3Crect x='4' y='4' width='4' height='4' fill='%23262626'/%3E%3C/svg%3E");border-radius:8px;padding:10px;display:flex;gap:10px;align-items:center;font-family:Minecraft,ui-monospace,Consolas,monospace}
+.motd img{width:64px;height:64px;image-rendering:pixelated}
+.motd .t{color:#fff}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.pal button{width:26px;height:26px;padding:0;border-radius:6px;justify-content:center;font-weight:700;font-size:12px}
+
+/* console */
+#log{flex:1;overflow:auto;background:#07090c;padding:12px 16px;font:12.5px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word;min-height:0}
+#log .w{color:var(--warn)} #log .e{color:var(--err)} #log .a{color:var(--acc)} #log .c{color:var(--blue)}
+.cbar{display:flex;gap:8px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line);align-items:center}
+.cbar input{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center}
+.chips button{font-size:12px;padding:3px 9px;border-radius:99px}
+
+/* tables */
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim);font-weight:500;font-size:12px}
+tr:hover td{background:rgba(255,255,255,.02)}
+td.act{text-align:right;white-space:nowrap}
+.fname{cursor:pointer;display:flex;align-items:center;gap:8px}
+.fname:hover{color:var(--acc)}
+.crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.crumbs a{cursor:pointer;text-decoration:none;padding:2px 6px;border-radius:6px}
+.crumbs a:hover{background:var(--card2)}
+.drop{outline:2px dashed var(--acc);outline-offset:-6px}
+
+/* players / mods */
+.pl{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pl img{width:32px;height:32px;border-radius:6px;image-rendering:pixelated}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.inv{display:grid;grid-template-columns:repeat(9,52px);gap:4px;margin-top:12px}
+.slot{width:52px;height:52px;background:#0a0d12;border:1px solid var(--line);border-radius:6px;position:relative;font-size:9.5px;padding:3px;overflow:hidden;color:var(--dim)}
+.slot b{position:absolute;right:4px;bottom:2px;color:#fff;font-size:12px}
+.mod{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mod img{width:40px;height:40px;border-radius:8px;background:#0a0d12;flex:none}
+.mod .d{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.off{opacity:.5}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:none;border-radius:0;background:transparent}
+.seg button.on{background:var(--card2);color:var(--acc)}
+
+/* modal, toast, progress */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto}
+#modal .box.wide{width:min(1100px,100%);height:88vh;display:flex;flex-direction:column}
+#modal label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
+#modal label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:14px}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:30}
+.toast{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--acc);padding:10px 14px;border-radius:10px;max-width:380px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.toast.err{border-left-color:var(--err)}
+.bar{height:8px;background:#0a0d12;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.warnbox{background:#2a2410;border:1px solid #5c4a14;color:#ffd98a;padding:12px 14px;border-radius:10px;font-size:13px}
+.lockbox{max-width:520px;margin:60px auto;text-align:center}
+.lockbox .big{font-size:42px}
+@media (max-width:800px){#app{grid-template-columns:1fr}#side{display:none}#side.open{display:flex;position:fixed;inset:0 30% 0 0;z-index:10}.menu{display:inline-flex!important}}
+.menu{display:none!important}
 </style>
 </head>
 <body>
-<div id="login" hidden>
-  <img src="/logo.png" alt="" width="72" height="72" style="display:block;margin:0 auto 8px"><h2 style="margin-top:0;text-align:center">AtrixxNode</h2>
-  <div class="muted">Enter the PIN shown in the app (Settings → Web console).</div>
-  <input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" autofocus>
-  <button class="go" style="width:100%" onclick="login()">Sign in</button>
-  <div id="lerr" class="err"></div>
+
+<div id="login" class="hidden">
+  <div class="loginbox">
+    <img src="/logo.png" alt="">
+    <h2 style="margin-top:12px">AtrixxNode</h2>
+    <div class="dim">Enter the PIN shown in the app<br><small>Settings → Web console</small></div>
+    <input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" autofocus>
+    <button class="pri" id="loginBtn">Sign in</button>
+    <div id="loginErr" style="color:var(--err);margin-top:10px;min-height:20px"></div>
+  </div>
 </div>
-<div id="app" hidden>
-  <header><img src="/logo.png" alt="" width="28" height="28"><b>AtrixxNode</b><span class="muted" id="who"></span><span class="sp"></span><button onclick="logout()">Sign out</button></header>
-  <main>
-    <aside id="list"></aside>
-    <section id="mid">
-      <div id="bar">
-        <span class="dot" id="sdot"></span><b id="sname">–</b><span class="muted" id="stype"></span><span class="sp"></span>
-        <span class="muted" id="saddr"></span>
-        <button class="go" onclick="act('start')">Start</button>
-        <button onclick="act('restart')">Restart</button>
-        <button class="no" onclick="act('stop')">Stop</button>
-      </div>
-      <pre id="log"></pre>
-      <div id="cmdrow"><input id="cmd" placeholder="Command, e.g. time set day" autocomplete="off"><button onclick="send()">Send</button></div>
-    </section>
-    <aside>
-      <div class="tabs"><div id="t-players" class="on" onclick="tab('players')">Players</div><div id="t-props" onclick="tab('props')">Settings</div></div>
-      <div id="p-players" class="pane"></div>
-      <div id="p-props" class="pane" hidden></div>
-    </aside>
+
+<div id="app" class="hidden">
+  <aside id="side">
+    <div class="brand"><img src="/logo.png" alt=""><div class="grow"><b>AtrixxNode</b><div><span id="access" class="badge">Basic</span></div></div></div>
+    <div id="srvs"></div>
+    <div class="sidebtns">
+      <button class="ghost" data-full onclick="newServer()">＋ New server</button>
+      <button class="ghost" data-full onclick="importPack()">📦 Import modpack</button>
+      <button class="ghost" onclick="openPlayit()">🌐 playit.gg</button>
+      <button class="ghost" onclick="logout()">⎋ Sign out</button>
+    </div>
+    <div id="sys"></div>
+  </aside>
+  <main id="main">
+    <div id="head"></div>
+    <div id="body"></div>
   </main>
 </div>
-<dialog id="inv"><h3 id="invt"></h3><div id="invb"></div><p><button onclick="inv.close()">Close</button></p></dialog>
+
+<div id="modal" class="hidden"><div class="box"></div></div>
+<div id="toasts"></div>
+
 <script>
-let token = localStorage.getItem('atx-token') || '', actions = JSON.parse(localStorage.getItem('atx-actions') || '[]');
-let servers = [], cur = null, since = 0, hist = [], hpos = 0;
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = { token: localStorage.getItem("atx-token"), full: false, actions: [], servers: [], sel: localStorage.getItem("atx-sel"), tab: "console", since: 0, cf: false };
 
-async function api(path, body) {
-  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 401) { showLogin(); throw new Error('login'); }
-  return r.json();
+// ------------------------------------------------------------- api
+async function api(path, body, opts = {}) {
+  const init = { method: body === undefined && !opts.post ? "GET" : "POST", headers: { "X-Token": S.token || "" } };
+  if (body !== undefined) { init.body = JSON.stringify(body); init.headers["Content-Type"] = "application/json"; }
+  const r = await fetch("/api/" + path, init);
+  if (r.status === 401) { showLogin(); throw new Error("Signed out"); }
+  const ct = r.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) {
+    const msg = data && data.error === "full" ? "This needs Full access – turn it on in the app (Web console → Full access)." : (data.error || data || r.statusText);
+    throw new Error(msg);
+  }
+  return data;
 }
-function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pin').focus(); }
+const post = (p, b = {}) => api(p, b);
+const sv = p => `servers/${S.sel}/${p}`;
+const dl = p => `/api/${p}${p.includes("?") ? "&" : "?"}token=${S.token}`;
+
+/** Raw upload with progress (body = File). */
+function upload(path, file, onProgress) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/" + path);
+    x.setRequestHeader("X-Token", S.token);
+    x.upload.onprogress = e => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
+    x.onload = () => {
+      let d; try { d = JSON.parse(x.responseText); } catch { d = {}; }
+      if (x.status === 401) { showLogin(); rej(new Error("Signed out")); }
+      else if (x.status >= 400) rej(new Error(d.error === "full" ? "This needs Full access" : (d.error || x.statusText)));
+      else res(d);
+    };
+    x.onerror = () => rej(new Error("Upload failed – connection lost"));
+    x.send(file);
+  });
+}
+
+function toast(msg, err) {
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : "");
+  t.textContent = msg;
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), err ? 7000 : 3500);
+}
+const run = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message, true); } };
+
+function modal(html, wide) {
+  const m = $("#modal"), b = $(".box", m);
+  b.className = "box" + (wide ? " wide" : "");
+  b.innerHTML = html;
+  m.classList.remove("hidden");
+  return b;
+}
+function closeModal() { $("#modal").classList.add("hidden"); $("#modal .box").innerHTML = ""; }
+$("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").classList.contains("hidden")) closeModal(); });
+
+function confirmBox(title, text, okLabel = "Confirm", danger = true) {
+  return new Promise(res => {
+    const b = modal(`<h2>${esc(title)}</h2><p class="dim">${text}</p><div class="btns"><button id="cNo">Cancel</button><button id="cOk" class="${danger ? "red" : "pri"}">${esc(okLabel)}</button></div>`);
+    $("#cNo", b).onclick = () => { closeModal(); res(false); };
+    $("#cOk", b).onclick = () => { closeModal(); res(true); };
+  });
+}
+function promptBox(title, label, value = "") {
+  return new Promise(res => {
+    const b = modal(`<h2>${esc(title)}</h2><label style="margin-top:14px">${esc(label)}<input id="pv" value="${esc(value)}"></label><div class="btns"><button id="cNo">Cancel</button><button id="cOk" class="pri">OK</button></div>`);
+    const i = $("#pv", b); i.focus(); i.select();
+    const ok = () => { const v = i.value.trim(); closeModal(); res(v || null); };
+    i.onkeydown = e => e.key === "Enter" && ok();
+    $("#cNo", b).onclick = () => { closeModal(); res(null); };
+    $("#cOk", b).onclick = ok;
+  });
+}
+
+const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(2) + " GB";
+const fmtTime = t => new Date(t).toLocaleString();
+function fmtUptime(ms) { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + "d " : "") + (h ? h + "h " : "") + m + "m"; }
+const cur = () => S.servers.find(s => s.id === S.sel);
+const head = n => `https://mc-heads.net/avatar/${encodeURIComponent(n)}/32`;
+
+// ------------------------------------------------------------- login
+function showLogin() {
+  S.token = null; localStorage.removeItem("atx-token");
+  $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); $("#pin").focus();
+}
 async function login() {
-  const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ pin: $('pin').value }) });
-  const j = await r.json();
-  if (!j.token) { $('lerr').textContent = j.error || 'Failed'; return; }
-  token = j.token; actions = j.actions;
-  localStorage.setItem('atx-token', token); localStorage.setItem('atx-actions', JSON.stringify(actions));
-  $('login').hidden = true; $('app').hidden = false; refresh();
+  $("#loginErr").textContent = "";
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: $("#pin").value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    S.token = d.token; localStorage.setItem("atx-token", d.token);
+    $("#pin").value = ""; start();
+  } catch (e) { $("#loginErr").textContent = e.message; }
 }
-function logout() { localStorage.removeItem('atx-token'); token = ''; showLogin(); }
-$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$("#loginBtn").onclick = login;
+$("#pin").onkeydown = e => e.key === "Enter" && login();
+function logout() { showLogin(); }
 
-async function refresh() {
-  try { servers = await api('servers'); } catch (e) { return; }
-  $('app').hidden = false; $('login').hidden = true;
-  if (!cur && servers.length) select(servers[0].id);
-  $('list').innerHTML = servers.map(s => `<div class="srv ${s.id === cur ? 'sel' : ''}" onclick="select('${s.id}')"><span class="dot ${s.state}"></span>${esc(s.name)}<small>${esc(s.type)} · ${s.players.length}${s.maxPlayers ? '/' + s.maxPlayers : ''} online</small></div>`).join('') || '<p class="pane muted">No servers yet. Create one in the app.</p>';
-  const s = servers.find(x => x.id === cur);
-  if (s) {
-    $('sdot').className = 'dot ' + s.state; $('sname').textContent = s.name; $('stype').textContent = s.type;
-    $('saddr').textContent = s.address || ('port ' + s.port);
-    if (!$('p-players').hidden) renderPlayers(s);
+// ------------------------------------------------------------- main loop
+async function start() {
+  try {
+    const s = await api("session");
+    S.full = s.full; S.actions = s.actions; S.cf = s.curseforge; S.version = s.version;
+  } catch { return; }
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  await refreshServers();
+  renderAll();
+  refreshSys();
+}
+let sessionTick = 0;
+async function refreshServers() {
+  try {
+    S.servers = await api("servers");
+    if (++sessionTick % 5 === 0) {
+      const s = await api("session");
+      if (s.full !== S.full) { S.full = s.full; renderAll(); }
+    }
+  } catch { return; }
+  if (!cur() && S.servers.length) S.sel = S.servers[0].id;
+  renderSide(); renderHead();
+}
+async function refreshSys() {
+  try {
+    const s = await api("system");
+    $("#sys").innerHTML = `
+      <span>Battery</span><b>${s.battery ?? "?"}%${s.charging ? " ⚡" : ""}</b>
+      <span>Temp</span><b>${s.temperature ? s.temperature.toFixed(1) + " °C" : "?"}</b>
+      <span>Free space</span><b>${fmtSize((s.freeStorageMb || 0) * 1048576)}</b>
+      <span>Device</span><b title="Android ${esc(s.android)}">${esc(s.device)}</b>
+      <span>Version</span><b>${esc(s.version)}</b>`;
+  } catch {}
+}
+setInterval(() => S.token && refreshServers(), 3000);
+setInterval(() => S.token && refreshSys(), 20000);
+
+function renderAll() {
+  $("#access").textContent = S.full ? "Full access" : "Basic";
+  $("#access").className = "badge" + (S.full ? " full" : "");
+  document.querySelectorAll("[data-full]").forEach(b => b.disabled = !S.full);
+  renderSide(); renderHead(); renderTab();
+}
+
+function renderSide() {
+  $("#srvs").innerHTML = S.servers.length ? S.servers.map(s => `
+    <div class="srv ${s.id === S.sel ? "sel" : ""}" data-id="${esc(s.id)}">
+      <img src="/api/servers/${esc(s.id)}/icon?token=${S.token}&v=${iconV}" alt="">
+      <div class="grow"><div class="n">${esc(s.name)}</div><small>${esc(s.type)}${s.running ? ` · ${s.players.length}/${s.maxPlayers || "?"}` : ""}</small></div>
+      <span class="dot ${s.state}" title="${s.state}"></span>
+    </div>`).join("") : `<div class="dim" style="padding:14px">No servers yet.</div>`;
+  document.querySelectorAll(".srv").forEach(el => el.onclick = () => select(el.dataset.id));
+}
+let iconV = Date.now();
+
+function select(id) {
+  if (S.sel === id) return;
+  S.sel = id; localStorage.setItem("atx-sel", id);
+  S.since = 0; S.dirty = null;
+  renderAll();
+}
+
+const TABS = [
+  ["console", "Console", false], ["players", "Players", false], ["settings", "Settings", false],
+  ["files", "Files", true], ["content", "Mods", true], ["world", "World", true], ["network", "Network", true],
+];
+
+function renderHead() {
+  const s = cur();
+  if (!s) { $("#head").innerHTML = ""; return; }
+  const tabs = TABS.filter(([id]) => id !== "content" || s.mods || s.plugins).map(([id, label, full]) => {
+    if (id === "content") label = s.plugins && !s.mods ? "Plugins" : s.mods && s.plugins ? "Mods & plugins" : "Mods";
+    return `<button data-tab="${id}" class="${S.tab === id ? "on" : ""}">${label}${full && !S.full ? ' <span class="lock">🔒</span>' : ""}</button>`;
+  }).join("");
+  const busy = ["STARTING", "STOPPING", "INSTALLING"].includes(s.state);
+  const alive = s.state === "RUNNING" || s.state === "STARTING";
+  const existing = $("#head .top");
+  const html = `
+    <div class="top">
+      <img class="ico" src="/api/servers/${esc(s.id)}/icon?token=${S.token}&v=${iconV}" alt="">
+      <div class="grow">
+        <div class="row wrap"><h2>${esc(s.name)}</h2><span class="state ${s.state}">${s.state.toLowerCase()}</span>
+          ${s.address ? `<span class="addr mono" title="Click to copy" data-copy="${esc(s.address)}">${esc(s.address)}</span>` : ""}</div>
+        <div class="stats">
+          <span>${esc(s.type)}</span><span>RAM <b>${s.ram} MB</b></span><span>Port <b>${s.port}</b></span>
+          ${s.running ? `<span>Players <b>${s.players.length}/${s.maxPlayers || "?"}</b></span>` : ""}
+          ${s.startedAt ? `<span>Uptime <b>${fmtUptime(Date.now() - s.startedAt)}</b></span>` : ""}
+        </div>
+      </div>
+      <div class="row">
+        ${alive || s.state === "STOPPING"
+          ? `<button onclick="act('restart')" ${busy && s.state !== "STARTING" ? "disabled" : ""}>↻ Restart</button><button class="red" onclick="act('stop')" ${s.state === "STOPPING" ? "disabled" : ""}>■ Stop</button>`
+          : `<button class="pri" onclick="act('start')" ${busy ? "disabled" : ""}>▶ Start</button>`}
+      </div>
+    </div>
+    <div id="tabs">${tabs}</div>`;
+  if (existing && $("#head").dataset.key === headKey(s)) {
+    // update only the stats line to avoid flicker
+    $("#head .stats").outerHTML = new DOMParser().parseFromString(html, "text/html").querySelector(".stats").outerHTML;
+    return;
   }
+  $("#head").dataset.key = headKey(s);
+  $("#head").innerHTML = html;
+  $("#head").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderHead(); renderTab(); });
+  $("#head").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); toast("Address copied"); });
 }
-function select(id) { cur = id; since = 0; $('log').textContent = ''; refresh(); if (!$('p-props').hidden) loadProps(); }
-async function poll() {
-  if (cur && token) {
-    try {
-      const j = await api('servers/' + cur + '/console?since=' + since);
-      if (j.lines.length) {
-        const log = $('log'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
-        log.textContent += j.lines.join('\n') + '\n';
-        if (log.textContent.length > 400000) log.textContent = log.textContent.slice(-300000);
-        if (stick) log.scrollTop = log.scrollHeight;
-      }
-      since = j.next;
-    } catch (e) {}
-  }
-  setTimeout(poll, 1000);
-}
-async function act(a) {
-  if (a === 'stop' && !confirm('Stop the server?')) return;
-  await api('servers/' + cur + '/' + a, {}); setTimeout(refresh, 500);
-}
-async function send() {
-  const c = $('cmd').value.trim(); if (!c) return;
-  hist.push(c); hpos = hist.length; $('cmd').value = '';
-  await api('servers/' + cur + '/command', { command: c });
-}
-$('cmd').addEventListener('keydown', e => {
-  if (e.key === 'Enter') send();
-  if (e.key === 'ArrowUp' && hpos > 0) { $('cmd').value = hist[--hpos]; e.preventDefault(); }
-  if (e.key === 'ArrowDown') { hpos = Math.min(hist.length, hpos + 1); $('cmd').value = hist[hpos] || ''; }
+const headKey = s => [s.id, s.name, s.state, s.address, S.tab, S.full, iconV, s.ram, s.port].join("|");
+
+const act = run(async a => {
+  if (a === "stop" && cur()?.players.length && !await confirmBox("Stop the server?", `${cur().players.length} player(s) are online.`, "Stop")) return;
+  await post(sv(a));
+  toast({ start: "Starting…", stop: "Stopping…", restart: "Restarting…" }[a]);
+  setTimeout(refreshServers, 400);
 });
-function tab(t) {
-  ['players', 'props'].forEach(x => { $('p-' + x).hidden = x !== t; $('t-' + x).className = x === t ? 'on' : ''; });
-  if (t === 'props') loadProps(); else refresh();
+
+function renderTab() {
+  stopConsole();
+  const body = $("#body");
+  body.className = "";
+  const s = cur();
+  if (!s) {
+    body.innerHTML = `<div class="empty"><div style="font-size:40px">🧱</div><p>No servers on this phone yet.</p>${S.full ? `<button class="pri" onclick="newServer()">＋ Create a server</button> <button onclick="importPack()">📦 Import a modpack</button>` : `<p>Create one in the app, or turn on Full access to do it here.</p>`}</div>`;
+    return;
+  }
+  const t = TABS.find(x => x[0] === S.tab) || TABS[0];
+  if (t[2] && !S.full) {
+    body.innerHTML = `<div class="lockbox"><div class="big">🔒</div><h2>Full access is off</h2><p class="dim">Files, worlds, mods and network settings can only be changed from here when Full access is on. Open the app → Settings → Web console and turn on <b>Full access</b>.</p></div>`;
+    return;
+  }
+  ({ console: tabConsole, players: tabPlayers, settings: tabSettings, files: tabFiles, content: tabContent, world: tabWorld, network: tabNetwork })[t[0]]();
 }
-function renderPlayers(s) {
-  if (!s.running) { $('p-players').innerHTML = '<p class="muted">Server is not running.</p>'; return; }
-  if (!s.players.length) { $('p-players').innerHTML = '<p class="muted">Nobody is online.</p>'; return; }
-  $('p-players').innerHTML = s.players.map(p => `<div class="pl"><b>${esc(p)}</b><div class="acts">
-    <button onclick="showInv('${p}')">Inventory</button>
-    ${actions.map(a => `<button onclick="pact('${p}','${a.id}',${a.confirm},'${esc(a.label)}')">${esc(a.label)}</button>`).join('')}</div></div>`).join('');
+
+// ------------------------------------------------------------- console
+let conTimer = null, conHist = JSON.parse(localStorage.getItem("atx-hist") || "[]"), conHi = -1, conFilter = "", autoScroll = true;
+function stopConsole() { clearTimeout(conTimer); conTimer = null; }
+const QUICK = [["list", "Players"], ["save-all", "Save"], ["time set day", "Day"], ["time set night", "Night"], ["weather clear", "Clear weather"], ["weather rain", "Rain"], ["difficulty peaceful", "Peaceful"], ["difficulty normal", "Normal"], ["gamerule keepInventory true", "Keep inventory"], ["tps", "TPS"]];
+function tabConsole() {
+  const body = $("#body");
+  body.className = "flush";
+  body.innerHTML = `
+    <div class="chips"><span class="dim" style="font-size:12px">Quick:</span>${QUICK.map(([c, l]) => `<button data-cmd="${esc(c)}" title="/${esc(c)}">${esc(l)}</button>`).join("")}
+      <span class="grow"></span><input id="cfilter" placeholder="Filter…" style="padding:4px 9px;width:160px" value="${esc(conFilter)}">
+      <a href="#" id="clog" style="font-size:12px">Download log</a></div>
+    <div id="log"></div>
+    <div class="cbar"><span class="mono dim">/</span><input id="cmd" class="mono" placeholder="Type a command – ↑ for history" autocomplete="off"><button class="pri" id="send">Send</button></div>`;
+  S.since = 0; S.lines = [];
+  body.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => sendCmd(b.dataset.cmd));
+  const cmd = $("#cmd");
+  $("#send").onclick = () => { sendCmd(cmd.value); cmd.value = ""; };
+  cmd.onkeydown = e => {
+    if (e.key === "Enter") { sendCmd(cmd.value); cmd.value = ""; }
+    else if (e.key === "ArrowUp") { if (conHi < conHist.length - 1) cmd.value = conHist[++conHi]; e.preventDefault(); }
+    else if (e.key === "ArrowDown") { conHi = Math.max(-1, conHi - 1); cmd.value = conHi < 0 ? "" : conHist[conHi]; e.preventDefault(); }
+  };
+  $("#cfilter").oninput = e => { conFilter = e.target.value.toLowerCase(); redrawLog(); };
+  $("#clog").onclick = e => {
+    e.preventDefault();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([S.lines.join("\n")], { type: "text/plain" }));
+    a.download = `${cur().name}-console.log`; a.click();
+  };
+  $("#log").onscroll = e => { const l = e.target; autoScroll = l.scrollHeight - l.scrollTop - l.clientHeight < 40; };
+  autoScroll = true;
+  cmd.focus();
+  pollConsole();
 }
-async function pact(name, action, conf, label) {
-  if (conf && !confirm(label + ' ' + name + '?')) return;
-  await api('servers/' + cur + '/player', { name, action });
+function lineHtml(l) {
+  const cls = /\b(WARN|WARNING)\b/.test(l) ? "w" : /\b(ERROR|SEVERE|FATAL)\b|Exception/.test(l) ? "e" : l.startsWith("[AtrixxNode]") || l.startsWith("[Web]") ? "a" : l.startsWith("> ") ? "c" : "";
+  return cls ? `<span class="${cls}">${esc(l)}</span>` : esc(l);
 }
-async function showInv(name) {
-  $('invt').textContent = name + "'s inventory"; $('invb').innerHTML = '<p class="muted">Loading…</p>'; inv.showModal();
-  const j = await api('servers/' + cur + '/inventory?name=' + encodeURIComponent(name));
-  if (!j.ok) { $('invb').innerHTML = '<p class="muted">The server did not answer.</p>'; return; }
-  const by = {}; j.items.forEach(i => by[i.slot] = i);
-  const row = r => r.map(n => { const i = by[n]; return `<div class="slot" title="${i ? esc(i.id) : ''}">${i ? esc(i.name) + (i.count > 1 ? `<b>${i.count}</b>` : '') : ''}</div>`; }).join('');
-  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
-  const extra = j.items.filter(i => i.slot < 0 || i.slot > 35);
-  $('invb').innerHTML = `<div class="grid">${row(range(9, 35))}</div><div class="grid" style="margin-top:8px">${row(range(0, 8))}</div>` +
-    (extra.length ? `<p class="muted">Armour / off-hand: ${extra.map(i => esc(i.name) + ' ×' + i.count).join(', ')}</p>` : '');
+function redrawLog() {
+  const log = $("#log"); if (!log) return;
+  const lines = conFilter ? S.lines.filter(l => l.toLowerCase().includes(conFilter)) : S.lines;
+  log.innerHTML = lines.map(lineHtml).join("\n");
+  if (autoScroll) log.scrollTop = log.scrollHeight;
 }
-async function loadProps() {
-  if (!cur) return;
-  const p = await api('servers/' + cur + '/properties');
-  const keys = Object.keys(p).sort();
-  if (!keys.length) { $('p-props').innerHTML = '<p class="muted">Start the server once to create server.properties.</p>'; return; }
-  $('p-props').innerHTML = keys.map(k => {
-    const v = p[k];
-    const input = (v === 'true' || v === 'false')
-      ? `<select data-k="${k}"><option ${v === 'true' ? 'selected' : ''}>true</option><option ${v === 'false' ? 'selected' : ''}>false</option></select>`
-      : `<input data-k="${k}" value="${esc(v)}">`;
-    return `<div class="prop"><label>${esc(k)}</label>${input}</div>`;
-  }).join('') + '<button class="go" onclick="saveProps()">Save (restart to apply)</button> <span id="psaved" class="muted"></span>';
+async function pollConsole() {
+  const id = S.sel;
+  try {
+    const d = await api(`servers/${id}/console?since=${S.since}`);
+    if (id !== S.sel || S.tab !== "console") return;
+    S.since = d.next;
+    if (d.lines.length) {
+      S.lines = S.lines.concat(d.lines).slice(-3000);
+      const log = $("#log");
+      if (conFilter || S.lines.length >= 3000) redrawLog();
+      else {
+        log.insertAdjacentHTML("beforeend", (log.innerHTML ? "\n" : "") + d.lines.map(lineHtml).join("\n"));
+        if (autoScroll) log.scrollTop = log.scrollHeight;
+      }
+    }
+  } catch {}
+  if (S.tab === "console" && id === S.sel) conTimer = setTimeout(pollConsole, 1000);
 }
-async function saveProps() {
-  const body = {}; document.querySelectorAll('#p-props [data-k]').forEach(e => body[e.dataset.k] = e.value);
-  await api('servers/' + cur + '/properties', body); $('psaved').textContent = 'Saved';
+const sendCmd = run(async c => {
+  c = c.trim(); if (!c) return;
+  conHist = [c, ...conHist.filter(x => x !== c)].slice(0, 50); conHi = -1;
+  localStorage.setItem("atx-hist", JSON.stringify(conHist));
+  if (!cur().running) toast("The server isn't running", true);
+  await post(sv("command"), { command: c });
+});
+
+// ------------------------------------------------------------- players
+const tabPlayers = run(async () => {
+  const body = $("#body");
+  body.innerHTML = `<div class="empty">Loading…</div>`;
+  const d = await api(sv("players"));
+  const s = cur();
+  const list = (title, names, remove, add) => `
+    <div class="card"><div class="row"><b class="grow">${title} <span class="dim">(${names.length})</span></b>${add ? `<button class="sm" data-add="${add}">＋ Add</button>` : ""}</div>
+    ${names.length ? names.map(n => `<div class="pl" style="padding:7px 0"><img src="${head(n)}" alt=""><span class="grow">${esc(n)}</span>${remove ? `<button class="sm ghost" data-rm="${remove}" data-n="${esc(n)}">✕</button>` : ""}</div>`).join("") : `<div class="dim" style="padding:10px 0">Nobody</div>`}</div>`;
+  body.innerHTML = `<div class="narrow">
+    <h3>Online ${s.running ? `— ${d.online.length}/${d.max || "?"}` : ""}</h3>
+    <div class="card" style="padding:0">${!s.running ? `<div class="empty" style="padding:30px">The server isn't running.</div>` : d.online.length ? d.online.map(n => `
+      <div class="pl"><img src="${head(n)}" alt=""><b class="grow">${esc(n)}</b>
+        <div class="acts">${S.actions.filter(a => ["HEAL", "FEED", "CREATIVE", "SURVIVAL", "KICK", "BAN"].includes(a.id)).map(a => `<button class="sm ${a.confirm ? "red" : ""}" data-p="${esc(n)}" data-a="${a.id}">${esc(a.label)}</button>`).join("")}
+        <button class="sm" data-more="${esc(n)}">More…</button></div></div>`).join("") : `<div class="empty" style="padding:30px">Nobody is online.</div>`}</div>
+    <h3>Lists</h3>
+    <div class="cards">${list("Operators", d.ops, "deop", "op")}${list("Whitelist", d.whitelist, "whitelist remove", "whitelist add")}${list("Banned", d.banned, "pardon", "ban")}</div>
+    ${s.running ? "" : `<p class="dim" style="margin-top:12px">Lists can be changed while the server is running.</p>`}</div>`;
+  body.querySelectorAll("[data-a]").forEach(b => b.onclick = () => playerAct(b.dataset.p, S.actions.find(a => a.id === b.dataset.a)));
+  body.querySelectorAll("[data-more]").forEach(b => b.onclick = () => playerDialog(b.dataset.more));
+  body.querySelectorAll("[data-rm]").forEach(b => b.onclick = run(async () => { await post(sv("command"), { command: `${b.dataset.rm} ${b.dataset.n}` }); setTimeout(tabPlayers, 800); }));
+  body.querySelectorAll("[data-add]").forEach(b => b.onclick = run(async () => {
+    const n = await promptBox("Add player", "Minecraft name"); if (!n) return;
+    await post(sv("command"), { command: `${b.dataset.add} ${n}` }); setTimeout(tabPlayers, 800);
+  }));
+});
+const playerAct = run(async (n, a) => {
+  if (a.confirm && !await confirmBox(`${a.label} ${n}?`, "This can't be undone from here.", a.label)) return;
+  await post(sv("player"), { name: n, action: a.id });
+  toast(`${a.label}: ${n}`);
+});
+async function playerDialog(n) {
+  const b = modal(`<div class="row"><img src="https://mc-heads.net/avatar/${encodeURIComponent(n)}/48" style="border-radius:8px"><h2 class="grow">${esc(n)}</h2><button class="ghost" onclick="closeModal()">✕</button></div>
+    <h3>Actions</h3><div class="acts">${S.actions.map(a => `<button class="sm ${a.confirm ? "red" : ""}" data-a="${a.id}">${esc(a.label)}</button>`).join("")}</div>
+    <h3>Inventory</h3><div id="inv" class="dim">Loading…</div>`);
+  b.querySelectorAll("[data-a]").forEach(x => x.onclick = () => playerAct(n, S.actions.find(a => a.id === x.dataset.a)));
+  try {
+    const d = await api(sv("inventory?name=" + encodeURIComponent(n)));
+    const inv = $("#inv", b); if (!inv) return;
+    if (!d.ok) { inv.textContent = "The server didn't answer."; return; }
+    const by = Object.fromEntries(d.items.map(i => [i.slot, i]));
+    const slot = i => `<div class="slot" title="${i ? esc(i.name) + " ×" + i.count : ""}">${i ? esc(i.name) : ""}${i && i.count > 1 ? `<b>${i.count}</b>` : ""}</div>`;
+    const rows = [[...Array(9)].map((_, k) => 9 + k), [...Array(9)].map((_, k) => 18 + k), [...Array(9)].map((_, k) => 27 + k), [...Array(9)].map((_, k) => k)];
+    inv.className = "";
+    inv.innerHTML = `<div class="row dim" style="font-size:12px;gap:16px"><span>Armor: ${[103, 102, 101, 100].map(k => by[k] ? esc(by[k].name) : "—").join(", ")}</span><span>Offhand: ${by[-106] ? esc(by[-106].name) : "—"}</span></div>` +
+      rows.map((r, i) => `<div class="inv" style="${i === 3 ? "margin-top:10px" : "margin-top:4px"}">${r.map(k => slot(by[k])).join("")}</div>`).join("");
+  } catch (e) { const inv = $("#inv", b); if (inv) inv.textContent = e.message; }
 }
-if (token) refresh(); else showLogin();
-setInterval(refresh, 3000); poll();
+
+// ------------------------------------------------------------- settings
+let SET = null;
+const tabSettings = run(async () => {
+  const body = $("#body");
+  body.innerHTML = `<div class="empty">Loading…</div>`;
+  SET = await api(sv("settings"));
+  SET.changes = {}; SET.profileChanges = {}; SET.motdNew = null;
+  drawSettings();
+});
+function propRow(p) {
+  const ro = !S.full;
+  const val = p.key in SET.changes ? SET.changes[p.key] : p.value;
+  let ctl = "";
+  if (p.type === "bool") {
+    const on = (val === "true") !== p.inverted;
+    ctl = `<label class="sw ${ro ? "dis" : ""}"><input type="checkbox" data-k="${p.key}" data-inv="${p.inverted}" ${on ? "checked" : ""} ${ro ? "disabled" : ""}><i></i></label>`;
+  } else if (p.type === "number") {
+    ctl = `<div class="row" style="gap:0"><div class="step"><button data-dec="${p.key}" ${ro ? "disabled" : ""}>−</button><input class="mono" data-k="${p.key}" value="${esc(val)}" ${ro ? "disabled" : ""}><button data-inc="${p.key}" ${ro ? "disabled" : ""}>+</button></div>${p.unit ? `<span class="unit">${esc(p.unit)}</span>` : ""}</div>`;
+  } else if (p.type === "choice") {
+    const opts = p.options.some(o => o[0] === val) ? p.options : [[val, val], ...p.options];
+    ctl = `<select data-k="${p.key}" ${ro ? "disabled" : ""}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  } else {
+    ctl = `<input class="txt" data-k="${p.key}" value="${esc(val)}" ${ro ? "disabled" : ""}>`;
+  }
+  return `<div class="set ${p.key in SET.changes ? "chg" : ""}" id="row-${p.key}"><div class="in"><div class="lbl"><b>${esc(p.label)}</b><span>${esc(p.help)}</span></div>${ctl}</div><div class="kv">${esc(p.key)}=${esc(val)}</div></div>`;
+}
+const MC = { 0: "#000000", 1: "#0000AA", 2: "#00AA00", 3: "#00AAAA", 4: "#AA0000", 5: "#AA00AA", 6: "#FFAA00", 7: "#AAAAAA", 8: "#555555", 9: "#5555FF", a: "#55FF55", b: "#55FFFF", c: "#FF5555", d: "#FF55FF", e: "#FFFF55", f: "#FFFFFF" };
+function motdHtml(t) {
+  let out = "", color = "#AAAAAA", st = {};
+  const parts = String(t).split(/(§[0-9a-fk-or])/i);
+  for (const p of parts) {
+    const m = /^§([0-9a-fk-or])$/i.exec(p);
+    if (m) {
+      const c = m[1].toLowerCase();
+      if (MC[c]) { color = MC[c]; st = {}; } else if (c === "r") { color = "#AAAAAA"; st = {}; } else st[c] = true;
+      continue;
+    }
+    if (!p) continue;
+    const css = `color:${color};${st.l ? "font-weight:bold;" : ""}${st.o ? "font-style:italic;" : ""}${st.n ? "text-decoration:underline;" : ""}${st.m ? "text-decoration:line-through;" : ""}`;
+    out += `<span style="${css}">${esc(p).replace(/\n/g, "<br>")}</span>`;
+  }
+  return out;
+}
+function drawSettings() {
+  const ro = !S.full, s = cur(), pr = { ...SET.profile, ...SET.profileChanges };
+  const motd = SET.motdNew ?? SET.motd;
+  const n = Object.keys(SET.changes).length + Object.keys(SET.profileChanges).length + (SET.motdNew !== null ? 1 : 0);
+  $("#body").innerHTML = `<div class="narrow">
+    ${ro ? `<div class="warnbox" style="margin-bottom:16px">Read-only. Turn on <b>Full access</b> in the app to change settings from here.</div>` : ""}
+    ${!SET.generated ? `<div class="warnbox" style="margin-bottom:16px">server.properties doesn't exist yet – start the server once to see every setting. Changes made here are kept.</div>` : ""}
+    <h3>Server list look</h3>
+    <div class="card col">
+      <div class="motd"><img src="/api/servers/${esc(s.id)}/icon?token=${S.token}&v=${iconV}" alt=""><div><div class="t">${esc(pr.name)}</div><div id="motdPrev">${motdHtml(motd)}</div></div></div>
+      <div class="row wrap" style="align-items:flex-start">
+        <div class="grow col" style="gap:6px">
+          <textarea id="motd" rows="2" class="mono" ${ro ? "disabled" : ""} placeholder="Description shown in the server list (2 lines)">${esc(motd)}</textarea>
+          <div class="pal">${Object.entries(MC).map(([k, c]) => `<button title="§${k}" data-col="${k}" style="background:${c}" ${ro ? "disabled" : ""}></button>`).join("")}
+            ${[["l", "B"], ["o", "I"], ["n", "U"], ["m", "S"], ["r", "↺"]].map(([k, l]) => `<button data-col="${k}" title="§${k}" ${ro ? "disabled" : ""}>${l}</button>`).join("")}</div>
+        </div>
+        <div class="col" style="gap:6px"><button id="iconBtn" ${ro ? "disabled" : ""}>🖼 Change icon</button><span class="dim" style="font-size:12px">Any image – it's<br>scaled to 64×64.</span></div>
+      </div>
+    </div>
+    <h3>App</h3>
+    ${profRow("name", "Server name", "Shown in the app and here", `<input class="txt" data-pk="name" value="${esc(pr.name)}" ${ro ? "disabled" : ""}>`)}
+    ${profRow("ramMb", "Memory (RAM)", `How much the server may use. This phone allows up to ${pr.maxRam} MB.`, `<div class="row"><input type="range" min="512" max="${pr.maxRam}" step="256" data-pk="ramMb" value="${pr.ramMb}" ${ro ? "disabled" : ""} style="width:200px;padding:0"><b class="mono" id="ramv" style="width:80px;text-align:right">${pr.ramMb} MB</b></div>`)}
+    ${profRow("port", "Port", "Local port players connect to on Wi-Fi", `<div class="step"><input class="mono" data-pk="port" value="${pr.port}" ${ro ? "disabled" : ""}></div>`)}
+    ${profRow("autoRestart", "Restart after a crash", "Start the server again if it crashes", `<label class="sw ${ro ? "dis" : ""}"><input type="checkbox" data-pk="autoRestart" ${pr.autoRestart ? "checked" : ""} ${ro ? "disabled" : ""}><i></i></label>`)}
+    ${profRow("extraJvmArgs", "Extra Java arguments", "For experts, e.g. -XX:+UseZGC", `<input class="txt mono" data-pk="extraJvmArgs" value="${esc(pr.extraJvmArgs)}" ${ro ? "disabled" : ""}>`)}
+    <div class="card dim" style="font-size:13px">${esc(pr.type)}${pr.loaderVersion ? " · " + esc(pr.loaderVersion) : ""} · Java ${pr.java}</div>
+    ${SET.groups.map(g => g.props.length ? `<h3>${esc(g.name)}</h3>${g.props.map(propRow).join("")}` : "").join("")}
+    ${SET.other.length ? `<h3>Other properties</h3>${SET.other.map(o => propRow({ key: o.key, label: o.key, help: "", value: o.value, type: "text" })).join("")}` : ""}
+    ${S.full ? `<div class="savebar"><span class="grow dim">${n ? `<b style="color:var(--warn)">${n} unsaved change${n > 1 ? "s" : ""}</b> · most take effect after a restart` : "No changes"}</span>
+      <button id="discard" ${n ? "" : "disabled"}>Discard</button><button class="pri" id="save" ${n ? "" : "disabled"}>Save${s.running ? " & restart" : ""}</button>${s.running ? `<button id="saveOnly" ${n ? "" : "disabled"}>Save only</button>` : ""}</div>` : ""}
+  </div>`;
+  bindSettings();
+}
+function profRow(k, label, help, ctl) {
+  const chg = k in SET.profileChanges;
+  const v = chg ? SET.profileChanges[k] : SET.profile[k];
+  return `<div class="set ${chg ? "chg" : ""}"><div class="in"><div class="lbl"><b>${label}</b><span>${help}</span></div>${ctl}</div><div class="kv">${k}=${esc(v)}</div></div>`;
+}
+function setProp(k, v) {
+  const orig = (SET.groups.flatMap(g => g.props).find(p => p.key === k) || SET.other.find(o => o.key === k) || {}).value;
+  if (String(v) === String(orig)) delete SET.changes[k]; else SET.changes[k] = String(v);
+  const keep = document.activeElement && document.activeElement.dataset.k === k ? [document.activeElement.selectionStart] : null;
+  const y = $("#body").scrollTop; drawSettings(); $("#body").scrollTop = y;
+  if (keep) { const el = document.querySelector(`[data-k="${k}"]`); el.focus(); try { el.setSelectionRange(keep[0], keep[0]); } catch {} }
+}
+function setProf(k, v) {
+  if (String(v) === String(SET.profile[k])) delete SET.profileChanges[k]; else SET.profileChanges[k] = v;
+  const keep = document.activeElement && document.activeElement.dataset.pk === k && document.activeElement.type !== "range" ? [document.activeElement.selectionStart] : null;
+  const y = $("#body").scrollTop; drawSettings(); $("#body").scrollTop = y;
+  if (keep) { const el = document.querySelector(`[data-pk="${k}"]`); el.focus(); try { el.setSelectionRange(keep[0], keep[0]); } catch {} }
+}
+function bindSettings() {
+  const body = $("#body");
+  const spec = k => SET.groups.flatMap(g => g.props).find(p => p.key === k);
+  body.querySelectorAll("input[type=checkbox][data-k]").forEach(i => i.onchange = () => setProp(i.dataset.k, String(i.checked !== (i.dataset.inv === "true"))));
+  body.querySelectorAll("select[data-k]").forEach(i => i.onchange = () => setProp(i.dataset.k, i.value));
+  body.querySelectorAll("input.txt[data-k], .step input[data-k]").forEach(i => i.oninput = () => setProp(i.dataset.k, i.value));
+  const bump = (k, d) => { const p = spec(k); const v = (parseInt((SET.changes[k] ?? p.value), 10) || 0) + d * (p.step || 1); setProp(k, Math.min(p.max, Math.max(p.min, v))); };
+  body.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => bump(b.dataset.dec, -1));
+  body.querySelectorAll("[data-inc]").forEach(b => b.onclick = () => bump(b.dataset.inc, 1));
+  body.querySelectorAll("[data-pk]").forEach(i => {
+    if (i.type === "checkbox") i.onchange = () => setProf(i.dataset.pk, i.checked);
+    else if (i.type === "range") { i.oninput = () => $("#ramv").textContent = i.value + " MB"; i.onchange = () => setProf("ramMb", +i.value); }
+    else i.oninput = () => setProf(i.dataset.pk, i.dataset.pk === "port" ? i.value.replace(/\D/g, "") : i.value);
+  });
+  const motd = $("#motd");
+  motd.oninput = () => {
+    const lines = motd.value.split("\n"); if (lines.length > 2) motd.value = lines.slice(0, 2).join("\n");
+    SET.motdNew = motd.value === SET.motd ? null : motd.value;
+    $("#motdPrev").innerHTML = motdHtml(motd.value);
+    const bar = $(".savebar span"); if (bar) { const y = body.scrollTop, pos = motd.selectionStart; drawSettings(); body.scrollTop = y; $("#motd").focus(); $("#motd").setSelectionRange(pos, pos); }
+  };
+  body.querySelectorAll("[data-col]").forEach(b => b.onclick = () => {
+    const m = $("#motd"), p = m.selectionStart;
+    m.value = m.value.slice(0, p) + "§" + b.dataset.col + m.value.slice(m.selectionEnd);
+    m.selectionStart = m.selectionEnd = p + 2; m.focus(); m.oninput();
+  });
+  $("#iconBtn").onclick = () => pickFile("image/*", false, run(async ([f]) => {
+    await upload(sv("icon"), f); iconV = Date.now(); toast("Icon changed"); renderAll();
+  }));
+  const save = run(async restart => {
+    const b = {};
+    if (Object.keys(SET.profileChanges).length) b.profile = Object.fromEntries(Object.entries(SET.profileChanges).map(([k, v]) => [k, String(v)]));
+    if (Object.keys(SET.changes).length) b.props = SET.changes;
+    if (SET.motdNew !== null) b.motd = SET.motdNew;
+    await post(sv("settings"), b);
+    toast("Settings saved");
+    if (restart && cur().running) { await post(sv("restart")); toast("Restarting…"); }
+    await refreshServers(); tabSettings();
+  });
+  if ($("#save")) {
+    $("#save").onclick = () => save(true);
+    if ($("#saveOnly")) $("#saveOnly").onclick = () => save(false);
+    $("#discard").onclick = () => { SET.changes = {}; SET.profileChanges = {}; SET.motdNew = null; drawSettings(); };
+  }
+}
+
+function pickFile(accept, multiple, cb) {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = accept || ""; i.multiple = !!multiple;
+  i.onchange = () => i.files.length && cb([...i.files]);
+  i.click();
+}
+
+// ------------------------------------------------------------- files
+let FP = "";
+const TEXT_EXT = /\.(properties|txt|json|json5|yml|yaml|toml|cfg|conf|ini|log|md|mcmeta|sh|bat|csv|xml|js|snbt|secret)$/i;
+const tabFiles = run(async () => {
+  const body = $("#body");
+  const d = await api(sv("files/list?path=" + encodeURIComponent(FP)));
+  FP = d.path === "." ? "" : d.path;
+  const parts = FP ? FP.split("/") : [];
+  body.innerHTML = `
+    <div class="row wrap" style="margin-bottom:14px">
+      <div class="crumbs grow"><a data-go="">📁 ${esc(cur().name)}</a>${parts.map((p, i) => `<span class="dim">/</span><a data-go="${esc(parts.slice(0, i + 1).join("/"))}">${esc(p)}</a>`).join("")}</div>
+      <button onclick="uploadFiles()">⬆ Upload</button><button onclick="newFolder()">＋ Folder</button><button onclick="newFile()">＋ File</button>
+      <a class="sm" href="${dl(sv("files/download?path=" + encodeURIComponent(FP)))}"><button>⬇ Download${FP ? " folder" : " all"} (.zip)</button></a>
+    </div>
+    <div id="fdrop" class="card" style="padding:0">
+      <table><thead><tr><th>Name</th><th style="width:110px">Size</th><th style="width:180px">Modified</th><th></th></tr></thead><tbody>
+      ${FP ? `<tr><td colspan="4"><span class="fname" data-go="${esc(parts.slice(0, -1).join("/"))}">⬆ ..</span></td></tr>` : ""}
+      ${d.entries.map(e => {
+        const p = (FP ? FP + "/" : "") + e.name;
+        return `<tr><td><span class="fname" ${e.dir ? `data-go="${esc(p)}"` : `data-open="${esc(p)}"`}>${e.dir ? "📁" : fileIcon(e.name)} ${esc(e.name)}</span></td>
+          <td class="dim">${e.dir ? "" : fmtSize(e.size)}</td><td class="dim">${fmtTime(e.modified)}</td>
+          <td class="act">${!e.dir && TEXT_EXT.test(e.name) ? `<button class="sm ghost" data-edit="${esc(p)}">Edit</button>` : ""}
+            ${/\.zip$/i.test(e.name) ? `<button class="sm ghost" data-unzip="${esc(p)}">Extract</button>` : ""}
+            <a href="${dl(sv("files/download?path=" + encodeURIComponent(p)))}"><button class="sm ghost" title="Download">⬇</button></a>
+            <button class="sm ghost" data-ren="${esc(p)}" title="Rename / move">✎</button>
+            <button class="sm ghost" data-del="${esc(p)}" title="Delete">🗑</button></td></tr>`;
+      }).join("")}
+      ${d.entries.length ? "" : `<tr><td colspan="4" class="dim" style="text-align:center;padding:30px">Empty folder</td></tr>`}
+      </tbody></table>
+    </div>
+    <p class="dim" style="font-size:12.5px">Tip: drag files from your PC onto the list to upload them here. Zip files can be extracted after uploading.</p>`;
+  body.querySelectorAll("[data-go]").forEach(a => a.onclick = () => { FP = a.dataset.go; tabFiles(); });
+  body.querySelectorAll("[data-open]").forEach(a => a.onclick = () => TEXT_EXT.test(a.dataset.open) ? editFile(a.dataset.open) : (location.href = dl(sv("files/download?path=" + encodeURIComponent(a.dataset.open)))));
+  body.querySelectorAll("[data-edit]").forEach(a => a.onclick = () => editFile(a.dataset.edit));
+  body.querySelectorAll("[data-unzip]").forEach(a => a.onclick = run(async () => { await post(sv("files/unzip"), { path: a.dataset.unzip }); toast("Extracted"); tabFiles(); }));
+  body.querySelectorAll("[data-del]").forEach(a => a.onclick = run(async () => {
+    if (!await confirmBox("Delete?", `<b>${esc(a.dataset.del)}</b> will be deleted for good.`, "Delete")) return;
+    await post(sv("files/delete"), { path: a.dataset.del }); tabFiles();
+  }));
+  body.querySelectorAll("[data-ren]").forEach(a => a.onclick = run(async () => {
+    const to = await promptBox("Rename or move", "New path (relative to the server folder)", a.dataset.ren); if (!to || to === a.dataset.ren) return;
+    await post(sv("files/rename"), { from: a.dataset.ren, to }); tabFiles();
+  }));
+  const drop = $("#fdrop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("drop"); };
+  drop.ondragleave = () => drop.classList.remove("drop");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("drop"); if (e.dataTransfer.files.length) doUploads([...e.dataTransfer.files]); };
+});
+const fileIcon = n => /\.jar$/i.test(n) ? "☕" : /\.zip$/i.test(n) ? "🗜" : /\.(png|jpg|gif)$/i.test(n) ? "🖼" : /\.(dat|mca|nbt)$/i.test(n) ? "🧱" : "📄";
+function uploadFiles() { pickFile("", true, doUploads); }
+async function doUploads(files) {
+  const zips = files.some(f => /\.zip$/i.test(f.name));
+  const b = modal(`<h2>Upload ${files.length} file${files.length > 1 ? "s" : ""}</h2><p class="dim">To <span class="mono">/${esc(FP)}</span></p>
+    ${zips ? `<label class="chk"><input type="checkbox" id="ext"> Extract .zip files after uploading</label>` : ""}
+    <div id="ups" class="col" style="margin-top:12px">${files.map((f, i) => `<div><div class="row"><span class="grow mono" style="font-size:12.5px">${esc(f.name)}</span><span class="dim" id="up${i}">${fmtSize(f.size)}</span></div><div class="bar"><i id="ub${i}"></i></div></div>`).join("")}</div>
+    <div class="btns"><button onclick="closeModal()" id="upc">Cancel</button><button class="pri" id="upgo">Upload</button></div>`);
+  $("#upgo", b).onclick = async () => {
+    $("#upgo", b).disabled = true; $("#upc", b).disabled = true;
+    const ext = $("#ext", b)?.checked ? "1" : "0";
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      try {
+        await upload(sv(`files/upload?path=${encodeURIComponent(FP)}&name=${encodeURIComponent(f.name)}&extract=${ext}`), f, p => { $("#ub" + i).style.width = (p * 100) + "%"; $("#up" + i).textContent = Math.round(p * 100) + "%"; });
+        $("#up" + i).textContent = "✓";
+      } catch (e) { $("#up" + i).textContent = "✕ " + e.message; $("#up" + i).style.color = "var(--err)"; }
+    }
+    $("#upc", b).disabled = false; $("#upc", b).textContent = "Close";
+    tabFiles();
+  };
+}
+const newFolder = run(async () => { const n = await promptBox("New folder", "Name"); if (!n) return; await post(sv("files/mkdir"), { path: (FP ? FP + "/" : "") + n }); tabFiles(); });
+const newFile = run(async () => {
+  const n = await promptBox("New file", "Name, e.g. ops.json"); if (!n) return;
+  await upload(sv(`files/write?path=${encodeURIComponent((FP ? FP + "/" : "") + n)}`), new Blob([" "]));
+  tabFiles(); editFile((FP ? FP + "/" : "") + n);
+});
+const editFile = run(async p => {
+  const text = await api(sv("files/read?path=" + encodeURIComponent(p)));
+  const b = modal(`<div class="row"><h2 class="grow mono" style="font-size:15px">${esc(p)}</h2><span class="dim" id="edst"></span><button onclick="closeModal()">Close</button><button class="pri" id="edsave">Save</button></div>
+    <textarea id="ed" class="mono" spellcheck="false" style="flex:1;margin-top:12px;font-size:13px;line-height:1.5;tab-size:4;white-space:pre"></textarea>`, true);
+  const ed = $("#ed", b); ed.value = text; ed.focus();
+  ed.oninput = () => $("#edst", b).textContent = "unsaved";
+  ed.onkeydown = e => {
+    if (e.key === "Tab") { e.preventDefault(); const s = ed.selectionStart; ed.setRangeText("  ", s, ed.selectionEnd, "end"); }
+    if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("#edsave", b).click(); }
+  };
+  $("#edsave", b).onclick = run(async () => {
+    await upload(sv(`files/write?path=${encodeURIComponent(p)}`), new Blob([ed.value], { type: "text/plain" }));
+    $("#edst", b).textContent = "saved ✓"; toast("Saved " + p.split("/").pop() + (cur().running ? " – restart to apply" : ""));
+  });
+});
+
+// ------------------------------------------------------------- mods / plugins
+let CK = null, CSRC = "MODRINTH";
+const tabContent = run(async () => {
+  const s = cur();
+  if (!CK || (CK === "plugins" && !s.plugins) || (CK === "mods" && !s.mods)) CK = s.mods ? "mods" : "plugins";
+  const body = $("#body");
+  const d = await api(sv("content?kind=" + CK));
+  const word = CK === "plugins" ? "plugin" : "mod";
+  body.innerHTML = `<div class="narrow">
+    ${s.mods && s.plugins ? `<div class="seg" style="margin-bottom:14px"><button data-k="mods" class="${CK === "mods" ? "on" : ""}">Mods</button><button data-k="plugins" class="${CK === "plugins" ? "on" : ""}">Plugins</button></div>` : ""}
+    <div class="row"><h3 class="grow" style="margin:0">Installed — ${d.installed.length}</h3><button onclick="uploadJars()">⬆ Upload .jar</button></div>
+    <div class="card" style="margin-top:10px;padding:4px 16px" id="cdrop">${d.installed.length ? d.installed.map(m => `
+      <div class="mod ${m.enabled ? "" : "off"}"><div class="grow"><b>${esc(m.title)}</b> <span class="dim">${esc(m.version || "")}</span><div class="d mono">${esc(m.file)} · ${fmtSize(m.size)}${m.source ? " · " + esc(m.source.toLowerCase()) : ""}</div></div>
+        <label class="sw"><input type="checkbox" data-tog="${esc(m.file)}" ${m.enabled ? "checked" : ""}><i></i></label>
+        <button class="sm ghost" data-rm="${esc(m.file)}" title="Remove">🗑</button></div>`).join("") : `<div class="dim" style="padding:20px 0;text-align:center">No ${word}s yet – search below or drop .jar files here.</div>`}</div>
+    ${s.running ? `<p class="dim" style="font-size:12.5px">Changes take effect after a restart.</p>` : ""}
+    <h3>Find ${word}s</h3>
+    <div class="row"><input id="cq" class="grow" placeholder="Search ${word}s for ${esc(s.type)}…">
+      ${S.cf ? `<select id="csrc"><option value="MODRINTH">Modrinth</option><option value="CURSEFORGE" ${CSRC === "CURSEFORGE" ? "selected" : ""}>CurseForge</option></select>` : ""}
+      <button class="pri" id="cgo">Search</button></div>
+    <div id="hits" style="margin-top:8px"></div></div>`;
+  body.querySelectorAll(".seg [data-k]").forEach(b => b.onclick = () => { CK = b.dataset.k; tabContent(); });
+  body.querySelectorAll("[data-tog]").forEach(i => i.onchange = run(async () => { await post(sv("content/toggle"), { kind: CK, file: i.dataset.tog }); tabContent(); }));
+  body.querySelectorAll("[data-rm]").forEach(b => b.onclick = run(async () => {
+    if (!await confirmBox("Remove?", esc(b.dataset.rm), "Remove")) return;
+    await post(sv("content/remove"), { kind: CK, file: b.dataset.rm }); tabContent();
+  }));
+  const go = () => search($("#cq").value);
+  $("#cgo").onclick = go; $("#cq").onkeydown = e => e.key === "Enter" && go();
+  if ($("#csrc")) $("#csrc").onchange = e => { CSRC = e.target.value; go(); };
+  const drop = $("#cdrop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("drop"); };
+  drop.ondragleave = () => drop.classList.remove("drop");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("drop"); uploadJarList([...e.dataTransfer.files]); };
+  search("");
+});
+const search = run(async q => {
+  const hits = $("#hits"); hits.innerHTML = `<div class="dim">Searching…</div>`;
+  const d = await api(sv(`content/search?kind=${CK}&source=${CSRC}&q=${encodeURIComponent(q)}`));
+  hits.innerHTML = d.hits.length ? d.hits.map(h => `
+    <div class="mod"><img src="${esc(h.icon || "/logo.png")}" alt="" loading="lazy"><div class="grow"><b>${esc(h.title)}</b> <span class="dim">by ${esc(h.author)} · ${Number(h.downloads).toLocaleString()} downloads</span><div class="d">${esc(h.description)}</div></div>
+      ${h.installed ? `<span class="dim">Installed</span>` : `<button class="sm pri" data-inst="${esc(h.id)}" data-src="${h.source}" data-t="${esc(h.title)}">Install</button>`}</div>`).join("") : `<div class="dim">Nothing found.</div>`;
+  hits.querySelectorAll("[data-inst]").forEach(b => b.onclick = run(async () => {
+    b.disabled = true; b.textContent = "Installing…";
+    try {
+      const r = await post(sv("content/install"), { kind: CK, source: b.dataset.src, id: b.dataset.inst, title: b.dataset.t });
+      toast("Installed " + r.installed.join(", ")); tabContent();
+    } catch (e) { b.disabled = false; b.textContent = "Install"; throw e; }
+  }));
+});
+function uploadJars() { pickFile(".jar", true, uploadJarList); }
+async function uploadJarList(files) {
+  files = files.filter(f => /\.jar$/i.test(f.name));
+  if (!files.length) return toast("Only .jar files", true);
+  for (const f of files) {
+    try { await upload(sv(`content/upload?kind=${CK}&name=${encodeURIComponent(f.name)}`), f); toast("Uploaded " + f.name); }
+    catch (e) { toast(f.name + ": " + e.message, true); }
+  }
+  tabContent();
+}
+
+// ------------------------------------------------------------- world
+const tabWorld = run(async (d) => {
+  d = d || await api(sv("world"));
+  const s = cur(), stopped = !s.running && s.state !== "STARTING";
+  const dis = stopped ? "" : "disabled title='Stop the server first'";
+  $("#body").innerHTML = `<div class="narrow">
+    ${stopped ? "" : `<div class="warnbox" style="margin-bottom:16px">The server is running – stop it to reset, restore or upload a world. Backups work while it runs.</div>`}
+    <h3>World “${esc(d.level)}”</h3>
+    <div class="cards">${d.dims.map(x => `<div class="card"><div class="row"><b class="grow">${{ OVERWORLD: "🌍", NETHER: "🔥", END: "🌌" }[x.id]} ${esc(x.label)}</b><span class="dim">${x.exists ? x.mb + " MB" : "not generated"}</span></div>
+      <p class="dim" style="font-size:12.5px;margin:8px 0 12px">Delete its terrain and let the server generate it again. Players and the other dimensions stay.</p>
+      <button class="sm red" data-reset="${x.id}" ${x.exists ? dis : "disabled"}>Reset ${esc(x.label)}</button></div>`).join("")}</div>
+    <h3>Your own world</h3>
+    <div class="card col">
+      <div>Upload a world from your PC – a singleplayer save (<span class="mono">.minecraft/saves/&lt;name&gt;</span>) or a world from another server, as a <b>.zip</b>. It replaces the current world.</div>
+      <div class="row wrap"><button class="pri" id="wup" ${dis}>⬆ Upload world (.zip)</button>
+        <a href="${dl(sv("files/download?path=" + encodeURIComponent(d.level)))}"><button>⬇ Download current world</button></a>
+        <button class="red" id="wall" ${dis}>Delete whole world…</button></div>
+      <div id="wprog" class="hidden"><div class="row"><span class="grow" id="wpt">Uploading…</span></div><div class="bar"><i id="wpb"></i></div></div>
+    </div>
+    <h3>Backups</h3>
+    <div class="card" style="padding:0">
+      <div class="row" style="padding:12px 16px;border-bottom:1px solid var(--line)"><span class="grow dim">Zips of the world folders, stored on the phone.</span><button class="pri" id="bnew">＋ Back up now</button></div>
+      ${d.backups.length ? `<table><tbody>${d.backups.map(b => `<tr><td class="mono" style="font-size:12.5px">${esc(b.name)}</td><td class="dim">${b.mb.toFixed(1)} MB</td><td class="dim">${fmtTime(b.time)}</td>
+        <td class="act"><a href="${dl(sv("backup?name=" + encodeURIComponent(b.name)))}"><button class="sm ghost">⬇</button></a><button class="sm" data-restore="${esc(b.name)}" ${dis}>Restore</button><button class="sm ghost" data-bdel="${esc(b.name)}">🗑</button></td></tr>`).join("")}</tbody></table>`
+        : `<div class="dim" style="padding:20px;text-align:center">No backups yet.</div>`}
+    </div></div>`;
+  const body = $("#body");
+  body.querySelectorAll("[data-reset]").forEach(b => b.onclick = run(async () => {
+    if (!await confirmBox(`Reset ${b.textContent.replace("Reset ", "")}?`, "Everything built there is lost. Consider a backup first.", "Reset")) return;
+    tabWorld(await post(sv("world/reset"), { dim: b.dataset.reset })); toast("Done – it regenerates on the next start");
+  }));
+  $("#wall").onclick = () => {
+    const m = modal(`<h2>Delete the whole world?</h2><p class="dim">All dimensions, player inventories and progress are deleted. A new world is generated on the next start.</p>
+      <label>New seed (optional)<input id="seed" placeholder="leave empty for random"></label><div class="btns"><button onclick="closeModal()">Cancel</button><button class="red" id="wok">Delete world</button></div>`);
+    $("#wok", m).onclick = run(async () => { const seed = $("#seed", m).value; closeModal(); tabWorld(await post(sv("world/resetAll"), { seed })); toast("World deleted"); });
+  };
+  $("#bnew").onclick = run(async () => { $("#bnew").disabled = true; $("#bnew").textContent = "Backing up…"; tabWorld(await post(sv("world/backup"))); toast("Backup created"); });
+  body.querySelectorAll("[data-restore]").forEach(b => b.onclick = run(async () => {
+    if (!await confirmBox("Restore this backup?", `The current world is replaced with <b>${esc(b.dataset.restore)}</b>.`, "Restore")) return;
+    tabWorld(await post(sv("world/restore"), { name: b.dataset.restore })); toast("Backup restored");
+  }));
+  body.querySelectorAll("[data-bdel]").forEach(b => b.onclick = run(async () => {
+    if (!await confirmBox("Delete backup?", esc(b.dataset.bdel), "Delete")) return;
+    tabWorld(await post(sv("world/deleteBackup"), { name: b.dataset.bdel }));
+  }));
+  $("#wup").onclick = () => pickFile(".zip", false, run(async ([f]) => {
+    if (!await confirmBox("Replace the world?", `The current world is replaced with <b>${esc(f.name)}</b>. Make a backup first if you want to keep it.`, "Upload & replace")) return;
+    $("#wprog").classList.remove("hidden");
+    try {
+      const r = await upload(sv("world/upload"), f, p => { $("#wpb").style.width = p * 100 + "%"; $("#wpt").textContent = p < 1 ? `Uploading… ${Math.round(p * 100)}%` : "Importing…"; });
+      toast("World imported – start the server to play it"); tabWorld(r);
+    } finally { const w = $("#wprog"); if (w) w.classList.add("hidden"); }
+  }));
+});
+
+// ------------------------------------------------------------- network
+const tabNetwork = run(async () => {
+  const s = cur();
+  const [st, pl] = await Promise.all([api(sv("settings")), api("playit")]);
+  const frp = st.profile.frp || {};
+  $("#body").innerHTML = `<div class="narrow">
+    <h3>How players reach the server</h3>
+    <div class="cards">${[["NONE", "📶 Wi-Fi only", "Players on the same network connect to this phone's address."], ["PLAYIT", "🌐 playit.gg", "Free public address, no router setup. Needs a linked playit account."], ["FRP", "🛰 frp", "Your own frp server (VPS)."]].map(([m, t, d]) => `
+      <div class="card" style="cursor:pointer;${s.tunnel === m ? "border-color:var(--acc)" : ""}" data-mode="${m}"><div class="row"><b class="grow">${t}</b>${s.tunnel === m ? `<span style="color:var(--acc)">✓</span>` : ""}</div><p class="dim" style="font-size:12.5px;margin:6px 0 0">${d}</p></div>`).join("")}</div>
+    ${s.address ? `<p>Public address: <span class="addr mono" data-copy="${esc(s.address)}">${esc(s.address)}</span></p>` : ""}
+    <h3>playit.gg</h3>
+    <div class="card col" id="pcard">${playitCard(pl)}</div>
+    <p><a href="#" onclick="openPlayit();return false">Manage playit tunnels & agent log →</a></p>
+  </div>`;
+  $("#body").querySelectorAll("[data-mode]").forEach(c => c.onclick = run(async () => {
+    const m = c.dataset.mode; if (m === s.tunnel) return;
+    if (m === "FRP") return frpDialog(frp);
+    await post(sv("network"), { mode: m }); toast("Saved – restart the server to apply"); await refreshServers(); tabNetwork();
+  }));
+  $("#body").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); toast("Address copied"); });
+  bindPlayit($("#pcard"));
+});
+function frpDialog(f) {
+  const b = modal(`<h2>frp</h2><div class="col" style="margin-top:12px">
+    <label>Server address<input id="fa" value="${esc(f.serverAddr || "")}" placeholder="vps.example.com"></label>
+    <div class="row"><label class="grow">Server port<input id="fp" value="${f.serverPort || 7000}"></label><label class="grow">Remote port<input id="fr" value="${f.remotePort || 25565}"></label></div>
+    <label>Token<input id="ft" type="password" placeholder="${f.hasToken ? "unchanged" : ""}"></label>
+    <label>Public host shown to players (optional)<input id="fh" value="${esc(f.publicHost || "")}"></label></div>
+    <div class="btns"><button onclick="closeModal()">Cancel</button><button class="pri" id="fok">Save</button></div>`);
+  $("#fok", b).onclick = run(async () => {
+    await post(sv("network"), { mode: "FRP", frp: { serverAddr: $("#fa", b).value, serverPort: $("#fp", b).value, remotePort: $("#fr", b).value, token: $("#ft", b).value, publicHost: $("#fh", b).value } });
+    closeModal(); toast("Saved – restart the server to apply"); await refreshServers(); tabNetwork();
+  });
+}
+function playitCard(p) {
+  if (p.link && !p.link.done && !p.link.failed) return `
+    <div><b>Linking…</b></div><div>1. Open <a href="${esc(p.link.url)}" target="_blank" rel="noopener">${esc(p.link.url)}</a> and sign in to playit.gg.<br>2. Approve the new agent. This page updates by itself.</div>
+    <div class="dim">${esc(p.link.status)}</div><div><button class="sm" data-pl="cancel">Cancel</button></div>`;
+  return `<div class="row"><span class="dot ${p.linked ? (p.running ? "RUNNING" : "STARTING") : ""}"></span><b class="grow">${p.linked ? "Linked" + (p.running ? " · agent running" : " · agent stopped") : "Not linked"}</b>
+    ${!S.full ? "" : p.linked ? `<button class="sm red" data-pl="unlink">Unlink</button>` : `<button class="pri" data-pl="link">Link playit.gg account</button>`}</div>
+    ${p.link && p.link.failed ? `<div style="color:var(--err)">${esc(p.link.status)}</div>` : ""}
+    ${p.link && p.link.done ? `<div style="color:var(--acc)">${esc(p.link.status)}</div>` : ""}
+    ${!p.linked ? `<div class="dim" style="font-size:12.5px">Linking opens playit.gg in a new tab – sign in there and approve. You can do it from this PC.</div>` : ""}`;
+}
+let plTimer = null;
+function bindPlayit(card, onChange) {
+  clearTimeout(plTimer);
+  card.querySelectorAll("[data-pl]").forEach(b => b.onclick = run(async () => {
+    const a = b.dataset.pl;
+    if (a === "unlink" && !await confirmBox("Unlink playit.gg?", "Public addresses stop working until you link again.", "Unlink")) return;
+    // open the tab now, inside the click – browsers block pop-ups opened after an await
+    const w = a === "link" ? window.open("about:blank", "_blank") : null;
+    if (w) w.opener = null;
+    let p;
+    try { p = await post("playit/" + a); } catch (e) { w?.close(); throw e; }
+    if (w) { if (p.link) w.location.href = p.link.url; else w.close(); }
+    card.innerHTML = playitCard(p); bindPlayit(card, onChange); onChange && onChange(p);
+  }));
+  // poll while linking
+  if (card.querySelector("[data-pl=cancel]")) plTimer = setTimeout(run(async () => {
+    if (!document.body.contains(card)) return;
+    const p = await api("playit"); card.innerHTML = playitCard(p); bindPlayit(card, onChange);
+    if (p.link && p.link.done) { toast("playit.gg linked"); onChange && onChange(p); }
+  }), 2000);
+}
+const openPlayit = run(async () => {
+  const draw = async () => {
+    const p = await api("playit" + (S.full ? "?tunnels=1" : ""));
+    const b = modal(`<div class="row"><h2 class="grow">🌐 playit.gg</h2><button class="ghost" onclick="closeModal()">✕</button></div>
+      <div class="card col" id="pcard2" style="margin-top:14px">${playitCard(p)}</div>
+      ${p.linked && S.full ? `<h3>Tunnels</h3>${p.error ? `<div style="color:var(--err)">${esc(p.error)}</div>` : ""}
+        ${(p.tunnels || []).length ? `<table><tbody>${p.tunnels.map(t => `<tr><td><b>${esc(t.name || "tunnel")}</b><div class="dim mono" style="font-size:12px">${esc(t.address || "pending…")}</div></td><td class="dim">→ ${t.port ?? ""}</td><td class="dim">${esc(t.status || "")}</td>
+          <td class="act"><button class="sm ghost" data-tdel="${esc(t.id)}">🗑</button></td></tr>`).join("")}</tbody></table>` : `<div class="dim">No tunnels. One is created when a server using playit starts.</div>`}
+        ${!p.running ? `<p><button class="sm" data-start>Start agent</button></p>` : ""}` : ""}
+      <h3>Agent log</h3><pre class="mono" style="background:#07090c;padding:10px;border-radius:8px;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:0">${esc(p.log.join("\n")) || "—"}</pre>`);
+    bindPlayit($("#pcard2", b), () => setTimeout(draw, 300));
+    b.querySelectorAll("[data-tdel]").forEach(x => x.onclick = run(async () => {
+      if (!await confirmBox("Delete tunnel?", "Players using its address can't connect until a new one is created.", "Delete")) return;
+      await post("playit/deleteTunnel", { id: x.dataset.tdel }); draw();
+    }));
+    const st = $("[data-start]", b); if (st) st.onclick = run(async () => { await post("playit/start"); toast("Agent starting…"); setTimeout(draw, 1500); });
+  };
+  await draw();
+});
+
+// ------------------------------------------------------------- new server / modpack
+const newServer = run(async () => {
+  const loaders = await api("loaders");
+  const b = modal(`<h2>New server</h2><div class="col" style="margin-top:14px">
+    <label>Name<input id="nn" value="My server" maxlength="40"></label>
+    <label>Type<select id="nl">${loaders.map(l => `<option value="${l.id}" ${l.id === "PAPER" ? "selected" : ""}>${esc(l.full)}</option>`).join("")}</select></label>
+    <div class="row"><label class="grow">Minecraft version<select id="nv"><option>Loading…</option></select></label><label class="grow" id="nbw">Loader version<select id="nb"></select></label></div>
+    <label>Memory: <b id="nrv">2048 MB</b><input type="range" id="nr" min="512" max="8192" step="256" value="2048" style="padding:0"></label>
+    <label class="chk"><input type="checkbox" id="ne"> I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></label>
+    </div><div class="btns"><button onclick="closeModal()">Cancel</button><button class="pri" id="ngo">Create & install</button></div>`);
+  api("system").then(s => { const r = $("#nr", b); if (r) { r.max = s.maxRam; } }).catch(() => {});
+  $("#nr", b).oninput = e => $("#nrv", b).textContent = e.target.value + " MB";
+  const loadBuilds = run(async () => {
+    const l = $("#nl", b).value, mc = $("#nv", b).value, nb = $("#nb", b);
+    const needs = !["VANILLA", "SNAPSHOT"].includes(l);
+    $("#nbw", b).classList.toggle("hidden", !needs);
+    if (!needs || !mc) return;
+    nb.innerHTML = `<option>Loading…</option>`;
+    const v = await api(`loaders/${l}/builds?mc=${encodeURIComponent(mc)}`);
+    nb.innerHTML = v.length ? v.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("") : `<option value="">none for this version</option>`;
+  });
+  const loadVersions = run(async () => {
+    const nv = $("#nv", b); nv.innerHTML = `<option>Loading…</option>`;
+    const v = await api(`loaders/${$("#nl", b).value}/versions`);
+    nv.innerHTML = v.map(x => `<option>${esc(x)}</option>`).join("");
+    loadBuilds();
+  });
+  $("#nl", b).onchange = loadVersions; $("#nv", b).onchange = loadBuilds;
+  loadVersions();
+  $("#ngo", b).onclick = run(async () => {
+    if (!$("#ne", b).checked) return toast("Accept the EULA first", true);
+    const r = await post("servers/create", { name: $("#nn", b).value, loader: $("#nl", b).value, mc: $("#nv", b).value, loaderVersion: $("#nbw", b).classList.contains("hidden") ? "" : $("#nb", b).value, ram: +$("#nr", b).value, eula: true });
+    closeModal(); toast("Server created – installing…");
+    S.sel = r.id; S.tab = "console"; await refreshServers(); renderAll();
+  });
+});
+function importPack() {
+  const b = modal(`<h2>Import a modpack</h2><p class="dim">A Modrinth <b>.mrpack</b> or a CurseForge modpack <b>.zip</b> from your PC. The right loader and Minecraft version are picked automatically, server-side mods are downloaded and client-only mods are switched off.</p>
+    <div class="col">
+      <div class="row"><button id="mf">Choose file…</button><span id="mfn" class="dim grow">No file chosen</span></div>
+      <label>Server name (optional)<input id="mn" placeholder="from the modpack"></label>
+      <label>Memory: <b id="mrv">4096 MB</b><input type="range" id="mr" min="1024" max="8192" step="256" value="4096" style="padding:0"></label>
+      <label class="chk"><input type="checkbox" id="me"> I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></label>
+      <div id="mp" class="hidden"><div class="row"><span id="mpt" class="grow">Uploading…</span></div><div class="bar"><i id="mpb"></i></div></div>
+    </div><div class="btns"><button onclick="closeModal()" id="mc">Cancel</button><button class="pri" id="mgo">Import</button></div>`);
+  let file = null;
+  api("system").then(s => { const r = $("#mr", b); if (r) r.max = s.maxRam; }).catch(() => {});
+  $("#mr", b).oninput = e => $("#mrv", b).textContent = e.target.value + " MB";
+  $("#mf", b).onclick = () => pickFile(".mrpack,.zip", false, ([f]) => { file = f; $("#mfn", b).textContent = `${f.name} (${fmtSize(f.size)})`; });
+  $("#mgo", b).onclick = run(async () => {
+    if (!file) return toast("Choose a modpack file", true);
+    if (!$("#me", b).checked) return toast("Accept the EULA first", true);
+    $("#mgo", b).disabled = true; $("#mp", b).classList.remove("hidden");
+    try {
+      const r = await upload(`import?eula=1&name=${encodeURIComponent($("#mn", b).value)}&ram=${$("#mr", b).value}`, file,
+        p => { $("#mpb", b).style.width = p * 100 + "%"; $("#mpt", b).textContent = p < 1 ? `Uploading… ${Math.round(p * 100)}%` : "Reading the modpack…"; });
+      closeModal(); toast(`Imported ${r.name} (${r.type}) – installing…`);
+      S.sel = r.id; S.tab = "console"; await refreshServers(); renderAll();
+    } catch (e) { $("#mgo", b).disabled = false; $("#mp", b).classList.add("hidden"); throw e; }
+  });
+}
+
+// ------------------------------------------------------------- boot
+if (S.token) start(); else showLogin();
 </script>
 </body>
 </html>

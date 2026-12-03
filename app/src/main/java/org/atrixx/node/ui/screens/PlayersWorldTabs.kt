@@ -1,5 +1,8 @@
 package org.atrixx.node.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -238,6 +242,9 @@ fun WorldTab(graph: AppGraph, profile: ServerProfile) {
     var seed by remember { mutableStateOf("") }
     val stopped = state == ServerState.STOPPED || state == ServerState.CRASHED
     val backups = remember(refresh) { world.backups() }
+    val ctx = LocalContext.current
+    var importing by remember { mutableStateOf<Uri?>(null) }
+    val pickWorld = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importing = uri }
 
     fun work(label: String, block: suspend () -> String) = scope.launch {
         busy = label; info = null
@@ -287,6 +294,13 @@ fun WorldTab(graph: AppGraph, profile: ServerProfile) {
             }
         }
 
+        SectionTitle("Your own world")
+        Text("Import a world as a .zip – a singleplayer save (.minecraft/saves/<name>) or a world from another server. It replaces the current world.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(enabled = stopped && busy == null, onClick = { pickWorld.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) {
+            Text("Upload world (.zip)")
+        }
+
         SectionTitle("New world")
         OutlinedTextField(seed, { seed = it.take(40) }, label = { Text("Seed (empty = random)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(enabled = stopped && busy == null, onClick = { confirmAll = true },
@@ -315,6 +329,28 @@ fun WorldTab(graph: AppGraph, profile: ServerProfile) {
         }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { confirmAll = false }) { Text("Cancel") } },
     )
+    importing?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { importing = null },
+            title = { Text("Replace the world?") },
+            text = { Text("The current world \"${world.levelName}\" is replaced with the uploaded one. Make a backup first if you want to keep it.") },
+            confirmButton = { TextButton(onClick = {
+                importing = null
+                work("Importing world…") {
+                    withContext(Dispatchers.IO) {
+                        val tmp = File(graph.paths.downloads, "world-import-${System.currentTimeMillis()}.zip")
+                        try {
+                            ctx.contentResolver.openInputStream(uri)?.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                                ?: error("Can't read the file")
+                            world.importWorld(tmp)
+                        } finally { tmp.delete() }
+                    }
+                    "World imported. Start the server to play it."
+                }
+            }) { Text("Replace") } },
+            dismissButton = { TextButton(onClick = { importing = null }) { Text("Cancel") } },
+        )
+    }
     restoring?.let { b ->
         AlertDialog(
             onDismissRequest = { restoring = null },

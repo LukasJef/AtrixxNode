@@ -31,6 +31,11 @@ class AppSettings(context: Context) {
     val webConsole: StateFlow<Boolean> = _webConsole.asStateFlow()
     fun setWebConsole(on: Boolean) { prefs.edit().putBoolean(KEY_WEB, on).apply(); _webConsole.value = on }
 
+    private val _webFull = MutableStateFlow(prefs.getBoolean(KEY_WEB_FULL, false))
+    /** Web console may manage files, settings, worlds, mods and create servers – not just the console. */
+    val webFullAccess: StateFlow<Boolean> = _webFull.asStateFlow()
+    fun setWebFullAccess(on: Boolean) { prefs.edit().putBoolean(KEY_WEB_FULL, on).apply(); _webFull.value = on }
+
     var webPort: Int
         get() = prefs.getInt(KEY_WEB_PORT, 8080)
         set(v) = prefs.edit().putInt(KEY_WEB_PORT, v).apply()
@@ -45,6 +50,7 @@ class AppSettings(context: Context) {
     companion object {
         private const val KEY_WEB = "web_console"
         private const val KEY_WEB_PORT = "web_port"
+        private const val KEY_WEB_FULL = "web_full"
         private const val KEY_WEB_PIN = "web_pin"
         private const val KEY_PLAYIT_SECRET = "playit_secret"
         private const val KEY_PLAYIT_AGENT = "playit_agent"

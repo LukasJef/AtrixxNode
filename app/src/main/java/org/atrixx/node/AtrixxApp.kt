@@ -21,7 +21,7 @@ class AppGraph(app: Application) {
     val repo = ServerRepository(paths)
     val tunnels = TunnelManager(paths, settings, runtimes, scope)
     val servers = ServerManager(app, paths, repo, runtimes, tunnels, scope)
-    val web = WebConsole(app, settings, servers, tunnels)
+    val web = WebConsole(this, app)
 }
 
 class AtrixxApp : Application() {
